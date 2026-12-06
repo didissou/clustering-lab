@@ -7,18 +7,15 @@ import numpy as np
 import pandas as pd
 from scipy.cluster.hierarchy import linkage as scipy_linkage
 from scipy.spatial.distance import cdist, pdist, squareform
-from sklearn.cluster import DBSCAN, AgglomerativeClustering, KMeans, MeanShift
-from sklearn.mixture import GaussianMixture
+from sklearn.cluster import DBSCAN, AgglomerativeClustering, KMeans
 
 from .metrics import compute_clustering_metrics
 
 K_COMPATIBLE_ALGORITHMS: Tuple[str, ...] = (
     "K-Means",
     "K-Medoids",
-    "Hierarchical",
     "AGNES",
     "DIANA",
-    "GMM",
 )
 
 
@@ -66,40 +63,6 @@ def run_kmeans(
     }
 
 
-def run_hierarchical(
-    X: np.ndarray,
-    n_clusters: int = 3,
-    linkage_method: str = "ward",
-    metric: str = "euclidean",
-    y_true: Optional[np.ndarray] = None,
-) -> Dict[str, Any]:
-    t0 = time.perf_counter()
-    effective_metric = "euclidean" if linkage_method == "ward" else metric
-    model = AgglomerativeClustering(
-        n_clusters=int(n_clusters),
-        linkage=linkage_method,
-        metric=effective_metric,
-    )
-    labels = model.fit_predict(X)
-    elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
-    metrics = compute_clustering_metrics(X, labels, y_true)
-    return {
-        "algorithm": "Hierarchical",
-        "params": {
-            "n_clusters": n_clusters,
-            "linkage": linkage_method,
-            "metric": effective_metric,
-        },
-        "labels": labels,
-        "centroids": None,
-        "n_clusters": int(len(np.unique(labels))),
-        "noise_count": 0,
-        "execution_time_ms": elapsed_ms,
-        "metrics": metrics,
-        "status": "Completed",
-    }
-
-
 def run_dbscan(
     X: np.ndarray,
     eps: float = 0.5,
@@ -127,61 +90,91 @@ def run_dbscan(
     }
 
 
-def run_meanshift(
+def run_kmedoids(
     X: np.ndarray,
-    bandwidth: Optional[float] = 1.2,
-    bin_seeding: bool = True,
-    y_true: Optional[np.ndarray] = None,
-) -> Dict[str, Any]:
-    t0 = time.perf_counter()
-    bw = float(bandwidth) if bandwidth and bandwidth > 0 else None
-    model = MeanShift(bandwidth=bw, bin_seeding=bool(bin_seeding))
-    labels = model.fit_predict(X)
-    elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
-    metrics = compute_clustering_metrics(X, labels, y_true)
-    return {
-        "algorithm": "Mean Shift",
-        "params": {"bandwidth": bw, "bin_seeding": bin_seeding},
-        "labels": labels,
-        "centroids": model.cluster_centers_,
-        "n_clusters": int(len(np.unique(labels))),
-        "noise_count": 0,
-        "execution_time_ms": elapsed_ms,
-        "metrics": metrics,
-        "status": "Completed",
-    }
-
-
-def run_gmm(
-    X: np.ndarray,
-    n_components: int = 3,
-    covariance_type: str = "full",
+    k: int = 3,
+    metric: str = "euclidean",
     max_iter: int = 100,
     seed: int = 42,
     y_true: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
+    """Fast coreset PAM K-Medoids clustering."""
     t0 = time.perf_counter()
-    model = GaussianMixture(
-        n_components=int(n_components),
-        covariance_type=covariance_type,
-        max_iter=int(max_iter),
-        random_state=int(seed),
-    )
-    labels = model.fit_predict(X)
+    n = len(X)
+    target_k = min(max(2, int(k)), max(2, n))
+    dist_metric = "cityblock" if metric == "manhattan" else metric
+
+    max_exact = 110
+    if n > max_exact:
+        stride = max(1, n // max_exact)
+        coreset_idx = np.arange(0, n, stride)[:max_exact]
+        X_work = X[coreset_idx]
+    else:
+        X_work = X
+
+    m = len(X_work)
+    eff_k = min(target_k, m)
+    dist_mat = squareform(pdist(X_work, metric=dist_metric))
+
+    # Deterministic PAM BUILD initialization seeded around the dataset's global medoid
+    total_dists = np.sum(dist_mat, axis=1)
+    medoid_indices: List[int] = [int(np.argmin(total_dists))]
+    selected = set(medoid_indices)
+    nearest_dist = dist_mat[:, medoid_indices[0]].copy()
+
+    while len(medoid_indices) < eff_k:
+        best_cand = -1
+        best_gain = -1.0
+        for cand in range(m):
+            if cand in selected:
+                continue
+            gain = float(np.sum(np.maximum(0.0, nearest_dist - dist_mat[:, cand])))
+            if gain > best_gain:
+                best_gain = gain
+                best_cand = cand
+        if best_cand == -1:
+            for cand in range(m):
+                if cand not in selected:
+                    best_cand = cand
+                    break
+        medoid_indices.append(best_cand)
+        selected.add(best_cand)
+        nearest_dist = np.minimum(nearest_dist, dist_mat[:, best_cand])
+
+    medoids_arr = np.array(medoid_indices, dtype=int)
+    sub_labels = np.argmin(dist_mat[:, medoids_arr], axis=1)
+
+    # Bounded within-cluster medoid refinement (Voronoi/PAM update)
+    for _ in range(max(1, min(int(max_iter), 25))):
+        changed = False
+        new_medoids = medoids_arr.copy()
+        for cid in range(eff_k):
+            members = np.where(sub_labels == cid)[0]
+            if len(members) == 0:
+                continue
+            sub_d = dist_mat[np.ix_(members, members)]
+            best_member = int(members[int(np.argmin(np.sum(sub_d, axis=1)))])
+            if best_member != new_medoids[cid]:
+                new_medoids[cid] = best_member
+                changed = True
+        medoids_arr = new_medoids
+        new_sub_labels = np.argmin(dist_mat[:, medoids_arr], axis=1)
+        if not changed and np.array_equal(new_sub_labels, sub_labels):
+            break
+        sub_labels = new_sub_labels
+
+    medoids = X_work[medoids_arr]
+    labels = np.argmin(cdist(X, medoids, metric=dist_metric), axis=1).astype(int)
+
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
     metrics = compute_clustering_metrics(X, labels, y_true)
     return {
-        "algorithm": "GMM",
-        "params": {
-            "n_components": n_components,
-            "covariance_type": covariance_type,
-            "max_iter": max_iter,
-        },
+        "algorithm": "K-Medoids",
+        "params": {"n_clusters": eff_k, "metric": metric, "max_iter": int(max_iter)},
         "labels": labels,
-        "centroids": model.means_,
+        "centroids": medoids,
         "n_clusters": int(len(np.unique(labels))),
         "noise_count": 0,
-        "bic": round(float(model.bic(X)), 2),
         "execution_time_ms": elapsed_ms,
         "metrics": metrics,
         "status": "Completed",
@@ -330,94 +323,6 @@ def run_diana(
     }
 
 
-def run_kmedoids(
-    X: np.ndarray,
-    k: int = 3,
-    metric: str = "euclidean",
-    max_iter: int = 100,
-    seed: int = 42,
-    y_true: Optional[np.ndarray] = None,
-) -> Dict[str, Any]:
-    """K-Medoids (PAM Build + Cluster-Medoid Swap) clustering using real pairwise distances."""
-    t0 = time.perf_counter()
-    n = len(X)
-    target_k = min(max(2, int(k)), n)
-    dist_metric = "cityblock" if metric == "manhattan" else metric
-
-    # PAM on representative subset when dataset is large, then assign all points to nearest medoid
-    max_pam_n = 220
-    rng = np.random.default_rng(int(seed))
-    if n > max_pam_n:
-        sample_idx = np.sort(rng.choice(n, size=max_pam_n, replace=False))
-        X_sub = X[sample_idx]
-    else:
-        X_sub = X
-
-    m = len(X_sub)
-    d_mat = squareform(pdist(X_sub, metric=dist_metric))
-
-    # PAM BUILD phase: greedy medoid initialization
-    medoids_idx: List[int] = [int(np.argmin(np.sum(d_mat, axis=1)))]
-    while len(medoids_idx) < target_k:
-        d_to_cur = np.min(d_mat[:, medoids_idx], axis=1)
-        gains = np.zeros(m, dtype=float)
-        for cand in range(m):
-            if cand in medoids_idx:
-                gains[cand] = -1.0
-                continue
-            gains[cand] = float(np.sum(np.maximum(0.0, d_to_cur - d_mat[:, cand])))
-        next_med = int(np.argmax(gains))
-        if next_med in medoids_idx:
-            remaining = [i for i in range(m) if i not in medoids_idx]
-            if not remaining:
-                break
-            next_med = remaining[0]
-        medoids_idx.append(next_med)
-
-    # PAM Alternating / Cluster-Medoid Swap phase
-    sub_labels = np.argmin(d_mat[:, medoids_idx], axis=1)
-    for _ in range(int(max_iter)):
-        changed = False
-        new_medoids = list(medoids_idx)
-        for c_i in range(len(medoids_idx)):
-            members = np.where(sub_labels == c_i)[0]
-            if len(members) == 0:
-                continue
-            intra_sums = np.sum(d_mat[np.ix_(members, members)], axis=1)
-            best_local = int(members[int(np.argmin(intra_sums))])
-            if best_local != new_medoids[c_i]:
-                new_medoids[c_i] = best_local
-                changed = True
-        medoids_idx = new_medoids
-        new_labels = np.argmin(d_mat[:, medoids_idx], axis=1)
-        if not changed and np.array_equal(new_labels, sub_labels):
-            break
-        sub_labels = new_labels
-
-    medoid_vectors = X_sub[medoids_idx]
-    # Assign all samples in X to nearest medoid
-    full_dists = cdist(X, medoid_vectors, metric=dist_metric)
-    labels = np.argmin(full_dists, axis=1).astype(int)
-
-    elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
-    metrics = compute_clustering_metrics(X, labels, y_true)
-    return {
-        "algorithm": "K-Medoids",
-        "params": {
-            "n_clusters": target_k,
-            "metric": metric,
-            "max_iter": max_iter,
-        },
-        "labels": labels,
-        "centroids": medoid_vectors,
-        "n_clusters": int(len(np.unique(labels))),
-        "noise_count": 0,
-        "execution_time_ms": elapsed_ms,
-        "metrics": metrics,
-        "status": "Completed",
-    }
-
-
 def _minmax_scores(values: List[Optional[float]], higher_is_better: bool = True) -> List[float]:
     valid = [v for v in values if v is not None and np.isfinite(v)]
     if not valid:
@@ -475,14 +380,6 @@ def run_auto_k_search(
                     seed=seed,
                     y_true=y_true,
                 )
-            elif algo == "Hierarchical":
-                res = run_hierarchical(
-                    X,
-                    n_clusters=k,
-                    linkage_method=cfg.get("linkage_method", "ward"),
-                    metric=cfg.get("metric", "euclidean"),
-                    y_true=y_true,
-                )
             elif algo == "AGNES":
                 res = run_agnes(
                     X,
@@ -491,21 +388,12 @@ def run_auto_k_search(
                     metric=cfg.get("metric", "euclidean"),
                     y_true=y_true,
                 )
-            elif algo == "DIANA":
+            else:  # DIANA
                 res = run_diana(
                     X,
                     n_clusters=k,
                     metric=cfg.get("metric", "euclidean"),
                     split_criterion=cfg.get("split_criterion", "diameter"),
-                    y_true=y_true,
-                )
-            else:  # GMM
-                res = run_gmm(
-                    X,
-                    n_components=k,
-                    covariance_type=cfg.get("covariance_type", "full"),
-                    max_iter=cfg.get("max_iter", 100),
-                    seed=seed,
                     y_true=y_true,
                 )
 
@@ -574,10 +462,10 @@ def run_auto_k_search(
 
     sweep_df["Composite Score"] = sweep_scores
 
-    # Include valid non-K algorithms (DBSCAN, Mean Shift) in global model comparison if available
+    # Include valid non-K algorithms (DBSCAN) in global model comparison if available
     candidates = list(summary_rows)
     if existing_non_k:
-        for non_k_name in ("DBSCAN", "Mean Shift"):
+        for non_k_name in ("DBSCAN",):
             res = existing_non_k.get(non_k_name)
             if res and res["metrics"]["silhouette"] is not None:
                 m = res["metrics"]

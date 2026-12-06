@@ -13,12 +13,9 @@ export type PageId =
 export type AlgorithmId =
   | 'kmeans'
   | 'kmedoids'
-  | 'hierarchical'
   | 'agnes'
   | 'diana'
-  | 'dbscan'
-  | 'meanshift'
-  | 'gmm';
+  | 'dbscan';
 
 export type MissingStrategy = 'mean' | 'median' | 'mode' | 'drop';
 
@@ -108,11 +105,6 @@ export interface AlgorithmParams {
     metric: DistanceMetric;
     maxIter: number;
   };
-  hierarchical: {
-    nClusters: number;
-    linkage: 'Ward' | 'Complete' | 'Average' | 'Single';
-    metric: DistanceMetric;
-  };
   agnes: {
     nClusters: number;
     linkage: 'Average' | 'Single' | 'Complete' | 'Ward';
@@ -127,15 +119,7 @@ export interface AlgorithmParams {
     eps: number;
     minSamples: number;
     metric: DistanceMetric;
-  };
-  meanshift: {
-    bandwidth: number;
-    binSeeding: boolean;
-  };
-  gmm: {
-    nComponents: number;
-    covarianceType: 'Full' | 'Tied' | 'Diag' | 'Spherical';
-    maxIter: number;
+    autoTune?: boolean;
   };
 }
 
@@ -162,7 +146,6 @@ export interface AlgorithmRunResult {
   calinskiHarabasz: number | null;
   ari: number | null;
   nmi: number | null;
-  bic?: number;
   hierarchicalCoeff?: number;
   runtimeMs: number;
   compositeScore: number | null;
@@ -275,6 +258,12 @@ export interface KnnKCandidate {
   cvStd: number;
 }
 
+export interface DepthCandidate {
+  depth: number;
+  cvMean: number;
+  cvStd: number;
+}
+
 export interface SupervisedParams {
   knn: {
     k: number;
@@ -284,11 +273,13 @@ export interface SupervisedParams {
   };
   c45: {
     maxDepth: number;
+    autoDepth: boolean;
     minSamplesSplit: number;
     minGainRatio: number;
   };
   cart: {
     maxDepth: number;
+    autoDepth: boolean;
     minSamplesSplit: number;
     minSamplesLeaf: number;
   };
@@ -369,6 +360,9 @@ export interface SupervisedModelResult {
   selectedK?: number;
   autoKSelected?: boolean;
   kSearchResults?: KnnKCandidate[];
+  selectedMaxDepth?: number;
+  autoDepthSelected?: boolean;
+  depthSearchResults?: DepthCandidate[];
   note?: string;
 }
 

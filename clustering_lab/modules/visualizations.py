@@ -502,3 +502,42 @@ def plot_knn_k_curve(k_search: List[Dict[str, Any]], best_k: int, task_type: str
     return _style_plotly(fig, "KNN Automatic Best-K Selection (Cross-Validation)")
 
 
+def plot_tree_depth_curve(
+    depth_search: List[Dict[str, Any]],
+    best_depth: int,
+    model_label: str,
+    task_type: str,
+) -> go.Figure:
+    fig = go.Figure()
+    if depth_search:
+        depths = [c["max_depth"] for c in depth_search]
+        scores = [c["cv_mean"] * 100.0 if task_type == "classification" else c["cv_mean"] for c in depth_search]
+        fig.add_trace(
+            go.Scatter(
+                x=depths,
+                y=scores,
+                mode="lines+markers",
+                name="CV Score",
+                line=dict(color="#10B981", width=2.5),
+                marker=dict(size=7, color="#10B981"),
+            )
+        )
+        best_pt = next((c for c in depth_search if c["max_depth"] == best_depth), None)
+        if best_pt is not None:
+            best_y = best_pt["cv_mean"] * 100.0 if task_type == "classification" else best_pt["cv_mean"]
+            fig.add_trace(
+                go.Scatter(
+                    x=[best_depth],
+                    y=[best_y],
+                    mode="markers+text",
+                    name=f"Best Depth={best_depth}",
+                    text=[f"★ Best Depth={best_depth}"],
+                    textposition="top center",
+                    marker=dict(size=13, color="#8B5CF6", symbol="star"),
+                )
+            )
+    y_lbl = "CV Accuracy (%)" if task_type == "classification" else "CV R² Score"
+    fig.update_xaxes(title_text="Max Tree Depth", dtick=1)
+    fig.update_yaxes(title_text=y_lbl)
+    return _style_plotly(fig, f"{model_label} Automatic Best Max Tree Depth (Cross-Validation)")
+

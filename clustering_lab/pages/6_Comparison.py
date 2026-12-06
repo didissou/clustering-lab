@@ -12,11 +12,8 @@ from modules.algorithms import (
     run_auto_k_search,
     run_dbscan,
     run_diana,
-    run_gmm,
-    run_hierarchical,
     run_kmeans,
     run_kmedoids,
-    run_meanshift,
 )
 from modules.ui import apply_studio_theme
 from modules.visualizations import plot_metrics_vs_k
@@ -25,12 +22,9 @@ apply_studio_theme("Unsupervised Comparison", "Comparison")
 
 st.title("Unsupervised Comparison Benchmark")
 st.caption(
-    "Category 1 (Unsupervised Only): Compare K-Means, K-Medoids, DBSCAN, AGNES, and DIANA strictly on internal clustering metrics "
+    "Category 1 (Unsupervised Only): Compare K-Means, K-Medoids (PAM), AGNES, DIANA, and DBSCAN strictly on internal clustering metrics "
     "(Silhouette ↑, Davies-Bouldin ↓, Calinski-Harabasz ↑, Noise Points, Runtime)."
 )
-
-CORE_UNSUPERVISED = ("K-Means", "K-Medoids", "DBSCAN", "AGNES", "DIANA")
-include_extra = st.checkbox("Include Hierarchical, Mean Shift & GMM (+ Show All 8)", value=False)
 
 X = st.session_state.get("scaled_matrix")
 y_true = st.session_state.get("ground_truth_array")
@@ -58,9 +52,6 @@ with top_c2:
                 st.session_state["dbscan_opt_data"] = db_opt_run
                 cur_results["DBSCAN"] = db_opt_run["best_result"]
                 st.session_state["algorithm_results"]["DBSCAN"] = cur_results["DBSCAN"]
-            if "Mean Shift" not in cur_results:
-                cur_results["Mean Shift"] = run_meanshift(X, y_true=y_true)
-                st.session_state["algorithm_results"]["Mean Shift"] = cur_results["Mean Shift"]
             st.session_state["auto_k_data"] = run_auto_k_search(
                 X,
                 k_min=2,
@@ -136,7 +127,7 @@ if auto_k_data:
 with st.container(border=True):
     st.subheader("Manual Algorithm & K Selection")
     st.caption("Override or test any specific algorithm and K value manually, and apply it to Visualizations & Report.")
-    all_algos = list(K_COMPATIBLE_ALGORITHMS) + ["DBSCAN", "Mean Shift"]
+    all_algos = list(K_COMPATIBLE_ALGORITHMS) + ["DBSCAN"]
     m1, m2, m3 = st.columns([1.4, 1, 1])
     man_algo = m1.selectbox("Choose Algorithm", all_algos, key="man_algo")
     if man_algo in K_COMPATIBLE_ALGORITHMS:
@@ -156,18 +147,14 @@ with st.container(border=True):
             man_res = run_kmeans(X, k=man_k, seed=seed, y_true=y_true)
         elif man_algo == "K-Medoids":
             man_res = run_kmedoids(X, k=man_k, seed=seed, y_true=y_true)
-        elif man_algo == "Hierarchical":
-            man_res = run_hierarchical(X, n_clusters=man_k, y_true=y_true)
         elif man_algo == "AGNES":
             man_res = run_agnes(X, n_clusters=man_k, y_true=y_true)
         elif man_algo == "DIANA":
             man_res = run_diana(X, n_clusters=man_k, y_true=y_true)
-        elif man_algo == "GMM":
-            man_res = run_gmm(X, n_components=man_k, seed=seed, y_true=y_true)
-        elif man_algo == "DBSCAN":
-            man_res = run_dbscan(X, y_true=y_true)
         else:
-            man_res = run_meanshift(X, y_true=y_true)
+            db_opt_run = optimize_dbscan(X, y_true=y_true)
+            st.session_state["dbscan_opt_data"] = db_opt_run
+            man_res = db_opt_run["best_result"]
 
         st.session_state["algorithm_results"][man_algo] = man_res
         st.session_state["manual_model_choice"] = {"algorithm": man_algo, "k": man_res["n_clusters"]}
@@ -201,11 +188,8 @@ if db_opt:
         f"**{be['Clusters']}** clusters, **{be['Noise Points']}** noise points, Silhouette = **{be['Silhouette']}**."
     )
 
-visible_results = {
-    k: v for k, v in results.items() if include_extra or k in CORE_UNSUPERVISED
-}
 rows = []
-for name, res in visible_results.items():
+for name, res in results.items():
     m = res["metrics"]
     rows.append(
         {

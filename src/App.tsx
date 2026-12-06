@@ -47,12 +47,9 @@ import {
 const INITIAL_PARAMS: AlgorithmParams = {
   kmeans: { k: 4, initMethod: 'k-means++', maxIter: 300 },
   kmedoids: { k: 4, metric: 'euclidean', maxIter: 100 },
-  hierarchical: { nClusters: 4, linkage: 'Ward', metric: 'euclidean' },
   agnes: { nClusters: 4, linkage: 'Average', metric: 'euclidean' },
   diana: { nClusters: 4, metric: 'euclidean', splitCriterion: 'diameter' },
-  dbscan: { eps: 0.75, minSamples: 5, metric: 'euclidean' },
-  meanshift: { bandwidth: 1.3, binSeeding: true },
-  gmm: { nComponents: 4, covarianceType: 'Full', maxIter: 100 },
+  dbscan: { eps: 0.75, minSamples: 5, metric: 'euclidean', autoTune: true },
 };
 
 const INITIAL_PREPROCESSING: PreprocessingConfig = {
@@ -76,8 +73,8 @@ const INITIAL_SETTINGS: WorkspaceSettings = {
 
 const INITIAL_SUPERVISED_PARAMS: SupervisedParams = {
   knn: { k: 5, autoK: true, metric: 'euclidean', weights: 'distance' },
-  c45: { maxDepth: 6, minSamplesSplit: 4, minGainRatio: 0.01 },
-  cart: { maxDepth: 6, minSamplesSplit: 4, minSamplesLeaf: 2 },
+  c45: { maxDepth: 6, autoDepth: true, minSamplesSplit: 4, minGainRatio: 0.01 },
+  cart: { maxDepth: 6, autoDepth: true, minSamplesSplit: 4, minSamplesLeaf: 2 },
 };
 
 const formatSupExpMetric = (r: SupervisedModelResult, precision: number) => {
@@ -98,7 +95,6 @@ export default function App() {
   const [datasets, setDatasets] = useState<DatasetInfo[]>(BUILTIN_DATASETS);
   const [activeDatasetId, setActiveDatasetId] = useState<string>(BUILTIN_DATASETS[0].id);
   const [preprocessing, setPreprocessing] = useState<PreprocessingConfig>(INITIAL_PREPROCESSING);
-  const [params, setParams] = useState<AlgorithmParams>(INITIAL_PARAMS);
   const [settings, setSettings] = useState<WorkspaceSettings>(INITIAL_SETTINGS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -115,9 +111,18 @@ export default function App() {
   const [initialBoot] = useState(() => {
     const bootDs = BUILTIN_DATASETS[0];
     const initProc = preprocessDataset(bootDs, INITIAL_PREPROCESSING);
-    const initSuite = runAllAlgorithmsSuite(initProc, INITIAL_PARAMS, INITIAL_SETTINGS.randomSeed);
-    const initAutoK = runAutoKSearch(initProc, INITIAL_PARAMS, INITIAL_SETTINGS.randomSeed, initSuite);
     const initDbscanOpt = optimizeDBSCAN(initProc, INITIAL_PARAMS.dbscan.metric);
+    const syncedBootParams: AlgorithmParams = {
+      ...INITIAL_PARAMS,
+      dbscan: {
+        ...INITIAL_PARAMS.dbscan,
+        eps: initDbscanOpt.bestEps,
+        minSamples: initDbscanOpt.bestMinSamples,
+        autoTune: true,
+      },
+    };
+    const initSuite = runAllAlgorithmsSuite(initProc, syncedBootParams, INITIAL_SETTINGS.randomSeed);
+    const initAutoK = runAutoKSearch(initProc, syncedBootParams, INITIAL_SETTINGS.randomSeed, initSuite);
     const initExps: ExperimentRecord[] = Object.values(initSuite).map((r, i) => ({
       id: `EXP-04${8 - i}`,
       algorithmId: r.id,
@@ -148,9 +153,14 @@ export default function App() {
       INITIAL_SETTINGS.randomSeed
     );
     const bootBestK = initSupSuite.knn.selectedK ?? INITIAL_SUPERVISED_PARAMS.knn.k;
+    const bootBestC45Depth =
+      initSupSuite.c45.selectedMaxDepth ?? INITIAL_SUPERVISED_PARAMS.c45.maxDepth;
+    const bootBestCartDepth =
+      initSupSuite.cart.selectedMaxDepth ?? INITIAL_SUPERVISED_PARAMS.cart.maxDepth;
     const syncedBootSupParams: SupervisedParams = {
-      ...INITIAL_SUPERVISED_PARAMS,
       knn: { ...INITIAL_SUPERVISED_PARAMS.knn, k: bootBestK },
+      c45: { ...INITIAL_SUPERVISED_PARAMS.c45, maxDepth: bootBestC45Depth },
+      cart: { ...INITIAL_SUPERVISED_PARAMS.cart, maxDepth: bootBestCartDepth },
     };
     const initSupExps: SupervisedExperimentRecord[] = (
       Object.values(initSupSuite) as SupervisedModelResult[]
@@ -171,6 +181,7 @@ export default function App() {
     });
 
     return {
+      syncedBootParams,
       initSuite,
       initAutoK,
       initDbscanOpt,
@@ -182,6 +193,8 @@ export default function App() {
       syncedBootSupParams,
     };
   });
+
+  const [params, setParams] = useState<AlgorithmParams>(() => initialBoot.syncedBootParams);
 
   const [results, setResults] = useState<Record<AlgorithmId, AlgorithmRunResult>>(
     () => initialBoot.initSuite
@@ -244,9 +257,22 @@ export default function App() {
     targetParams = params,
     targetSeed = settings.randomSeed
   ) => {
-    const nextSuite = runAllAlgorithmsSuite(targetProcessed, targetParams, targetSeed);
-    const nextAutoK = runAutoKSearch(targetProcessed, targetParams, targetSeed, nextSuite);
     const nextDbscan = optimizeDBSCAN(targetProcessed, targetParams.dbscan.metric);
+    const effParams: AlgorithmParams = targetParams.dbscan.autoTune
+      ? {
+          ...targetParams,
+          dbscan: {
+            ...targetParams.dbscan,
+            eps: nextDbscan.bestEps,
+            minSamples: nextDbscan.bestMinSamples,
+          },
+        }
+      : targetParams;
+    if (targetParams.dbscan.autoTune) {
+      setParams(effParams);
+    }
+    const nextSuite = runAllAlgorithmsSuite(targetProcessed, effParams, targetSeed);
+    const nextAutoK = runAutoKSearch(targetProcessed, effParams, targetSeed, nextSuite);
     setResults(nextSuite);
     setAutoKResult(nextAutoK);
     setDbscanOpt(nextDbscan);
@@ -262,12 +288,20 @@ export default function App() {
   ) => {
     const nextSplit = buildSupervisedSplit(targetDs, targetPre, targetConfig, targetSeed);
     const nextSupResults = runAllSupervisedSuite(nextSplit, targetSupParams, targetSeed);
-    if (targetSupParams.knn.autoK && nextSupResults.knn.selectedK !== undefined) {
-      setSupervisedParams((prev) => ({
-        ...prev,
-        knn: { ...prev.knn, k: nextSupResults.knn.selectedK! },
-      }));
-    }
+    setSupervisedParams((prev) => ({
+      knn:
+        targetSupParams.knn.autoK && nextSupResults.knn.selectedK !== undefined
+          ? { ...prev.knn, k: nextSupResults.knn.selectedK! }
+          : prev.knn,
+      c45:
+        targetSupParams.c45.autoDepth && nextSupResults.c45.selectedMaxDepth !== undefined
+          ? { ...prev.c45, maxDepth: nextSupResults.c45.selectedMaxDepth! }
+          : prev.c45,
+      cart:
+        targetSupParams.cart.autoDepth && nextSupResults.cart.selectedMaxDepth !== undefined
+          ? { ...prev.cart, maxDepth: nextSupResults.cart.selectedMaxDepth! }
+          : prev.cart,
+    }));
     setSupervisedSplit(nextSplit);
     setSupervisedResults(nextSupResults);
     return { nextSplit, nextSupResults };
@@ -346,7 +380,22 @@ export default function App() {
   };
 
   const handleRunAlgorithm = (id: AlgorithmId) => {
-    const res = executeAlgorithm(id, processed, params, settings.randomSeed);
+    let effParams = params;
+    if (id === 'dbscan' && params.dbscan.autoTune) {
+      const opt = optimizeDBSCAN(processed, params.dbscan.metric);
+      setDbscanOpt(opt);
+      effParams = {
+        ...params,
+        dbscan: {
+          ...params.dbscan,
+          eps: opt.bestEps,
+          minSamples: opt.bestMinSamples,
+          autoTune: true,
+        },
+      };
+      setParams(effParams);
+    }
+    const res = executeAlgorithm(id, processed, effParams, settings.randomSeed);
     setResults((prev) => ({ ...prev, [id]: res }));
     const nextId = `EXP-${String(49 + experiments.length).padStart(3, '0')}`;
     setExperiments((prev) => [
@@ -367,9 +416,24 @@ export default function App() {
   };
 
   const handleRunAll = () => {
-    const suite = runAllAlgorithmsSuite(processed, params, settings.randomSeed);
+    let effParams = params;
+    if (params.dbscan.autoTune) {
+      const opt = optimizeDBSCAN(processed, params.dbscan.metric);
+      setDbscanOpt(opt);
+      effParams = {
+        ...params,
+        dbscan: {
+          ...params.dbscan,
+          eps: opt.bestEps,
+          minSamples: opt.bestMinSamples,
+          autoTune: true,
+        },
+      };
+      setParams(effParams);
+    }
+    const suite = runAllAlgorithmsSuite(processed, effParams, settings.randomSeed);
     setResults(suite);
-    setAutoKResult(runAutoKSearch(processed, params, settings.randomSeed, suite));
+    setAutoKResult(runAutoKSearch(processed, effParams, settings.randomSeed, suite));
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const newRecords: ExperimentRecord[] = Object.values(suite).map((r, i) => ({
       id: `EXP-${String(49 + experiments.length + i).padStart(3, '0')}`,
@@ -383,7 +447,7 @@ export default function App() {
       timestamp: now,
     }));
     setExperiments((prev) => [...newRecords, ...prev]);
-    showToast('Executed all 8 clustering algorithms.');
+    showToast('Executed all 5 clustering algorithms.');
   };
 
   const handleRunAutoK = () => {
@@ -441,6 +505,7 @@ export default function App() {
         ...params.dbscan,
         eps: opt.bestEps,
         minSamples: opt.bestMinSamples,
+        autoTune: true,
       },
     };
     setParams(nextParams);
@@ -486,6 +551,16 @@ export default function App() {
       setSupervisedParams((prev) => ({
         ...prev,
         knn: { ...prev.knn, k: res.selectedK! },
+      }));
+    } else if (id === 'c45' && supervisedParams.c45.autoDepth && res.selectedMaxDepth !== undefined) {
+      setSupervisedParams((prev) => ({
+        ...prev,
+        c45: { ...prev.c45, maxDepth: res.selectedMaxDepth! },
+      }));
+    } else if (id === 'cart' && supervisedParams.cart.autoDepth && res.selectedMaxDepth !== undefined) {
+      setSupervisedParams((prev) => ({
+        ...prev,
+        cart: { ...prev.cart, maxDepth: res.selectedMaxDepth! },
       }));
     }
     const m = formatSupExpMetric(res, settings.precision);
@@ -546,15 +621,65 @@ export default function App() {
     showToast(`KNN Auto-K selected best K=${bestK} (${cvTxt}, ${m.label}=${m.value}).`);
   };
 
+  const handleOptimizeTreeDepth = (id: 'c45' | 'cart') => {
+    const autoParams: SupervisedParams =
+      id === 'c45'
+        ? { ...supervisedParams, c45: { ...supervisedParams.c45, autoDepth: true } }
+        : { ...supervisedParams, cart: { ...supervisedParams.cart, autoDepth: true } };
+    const res = executeSupervisedAlgorithm(id, supervisedSplit, autoParams, settings.randomSeed);
+    const bestDepth =
+      res.selectedMaxDepth ?? (id === 'c45' ? autoParams.c45.maxDepth : autoParams.cart.maxDepth);
+    setSupervisedParams(
+      id === 'c45'
+        ? { ...autoParams, c45: { ...autoParams.c45, maxDepth: bestDepth } }
+        : { ...autoParams, cart: { ...autoParams.cart, maxDepth: bestDepth } }
+    );
+    setSupervisedResults((prev) => ({ ...prev, [id]: res }));
+    const m = formatSupExpMetric(res, settings.precision);
+    const nextId = `SUP-${String(4 + supervisedExperiments.length).padStart(3, '0')}`;
+    setSupervisedExperiments((prev) => [
+      {
+        id: nextId,
+        algorithmId: id,
+        algorithmLabel: res.name,
+        datasetName: activeDataset.name,
+        targetColumn: supervisedSplit.targetColumn,
+        taskType: res.taskType,
+        primaryMetricLabel: m.label,
+        primaryMetricValue: m.value,
+        runtimeMs: res.runtimeMs,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+      ...prev,
+    ]);
+    const cvTxt =
+      res.cvMean !== null
+        ? supervisedSplit.taskType === 'classification'
+          ? `CV=${(res.cvMean * 100).toFixed(1)}%`
+          : `CV R²=${res.cvMean.toFixed(settings.precision)}`
+        : '';
+    showToast(
+      `${id === 'c45' ? 'C4.5' : 'CART'} selected best Max Depth=${bestDepth}${cvTxt ? ` (${cvTxt}, ${m.label}=${m.value})` : ''}.`
+    );
+  };
+
   const handleRunAllSupervised = () => {
     const suite = runAllSupervisedSuite(supervisedSplit, supervisedParams, settings.randomSeed);
     setSupervisedResults(suite);
-    if (supervisedParams.knn.autoK && suite.knn.selectedK !== undefined) {
-      setSupervisedParams((prev) => ({
-        ...prev,
-        knn: { ...prev.knn, k: suite.knn.selectedK! },
-      }));
-    }
+    setSupervisedParams((prev) => ({
+      knn:
+        supervisedParams.knn.autoK && suite.knn.selectedK !== undefined
+          ? { ...prev.knn, k: suite.knn.selectedK! }
+          : prev.knn,
+      c45:
+        supervisedParams.c45.autoDepth && suite.c45.selectedMaxDepth !== undefined
+          ? { ...prev.c45, maxDepth: suite.c45.selectedMaxDepth! }
+          : prev.c45,
+      cart:
+        supervisedParams.cart.autoDepth && suite.cart.selectedMaxDepth !== undefined
+          ? { ...prev.cart, maxDepth: suite.cart.selectedMaxDepth! }
+          : prev.cart,
+    }));
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const newRecords: SupervisedExperimentRecord[] = (
       Object.values(suite) as SupervisedModelResult[]
@@ -665,6 +790,7 @@ export default function App() {
           onChangeParams={setSupervisedParams}
           onRunAlgorithm={handleRunSupervisedAlgorithm}
           onOptimizeKNN={handleOptimizeKNN}
+          onOptimizeTreeDepth={handleOptimizeTreeDepth}
           onRunAll={handleRunAllSupervised}
         />
       )}

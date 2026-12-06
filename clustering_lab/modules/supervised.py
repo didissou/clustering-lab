@@ -601,12 +601,120 @@ def run_knn_supervised(
     }
 
 
+def optimize_tree_max_depth(
+    split: Dict[str, Any],
+    model_type: str = "cart",
+    min_samples_split: int = 4,
+    min_samples_leaf: int = 2,
+    min_gain_ratio: float = 0.01,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    task_type = split["task_type"]
+    if model_type == "c45" and task_type != "classification":
+        return {"best_depth": 6, "best_cv_mean": None, "best_cv_std": None, "candidates": []}
+
+    cv_folds = int(split["cv_folds"])
+    X_tr_raw = split["X_train_raw"]
+    X_tr_num = split["X_train_num"]
+    y_tr = split["y_train"]
+    n = len(y_tr)
+
+    if n < 6:
+        return {"best_depth": 4, "best_cv_mean": None, "best_cv_std": None, "candidates": []}
+
+    max_cv_rows = 450
+    if n > max_cv_rows:
+        strat = None
+        if task_type == "classification":
+            min_cls_all = int(pd.Series(y_tr).value_counts().min())
+            if min_cls_all >= 2:
+                strat = y_tr
+        sub_idx, _ = train_test_split(
+            np.arange(n),
+            train_size=max_cv_rows,
+            stratify=strat,
+            random_state=int(seed),
+        )
+        X_sub_raw = X_tr_raw.iloc[sub_idx].reset_index(drop=True)
+        X_sub_num = X_tr_num[sub_idx]
+        y_sub = y_tr[sub_idx]
+    else:
+        X_sub_raw = X_tr_raw
+        X_sub_num = X_tr_num
+        y_sub = y_tr
+
+    if task_type == "classification":
+        min_cls = int(pd.Series(y_sub).value_counts().min())
+        n_splits = min(cv_folds, max(2, min_cls))
+        splitter = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=int(seed))
+        fold_iter = list(splitter.split(X_sub_num, y_sub))
+    else:
+        n_splits = min(cv_folds, max(2, len(y_sub)))
+        splitter = KFold(n_splits=n_splits, shuffle=True, random_state=int(seed))
+        fold_iter = list(splitter.split(X_sub_num))
+
+    depth_range = range(2, 13) if model_type == "c45" else range(2, 15)
+    n_cls = len(split["class_labels"])
+    candidates: List[Dict[str, Any]] = []
+
+    for d_cand in depth_range:
+        scores = []
+        for tr_i, va_i in fold_iter:
+            if model_type == "c45":
+                m_cv = C45Classifier(
+                    max_depth=d_cand,
+                    min_samples_split=min_samples_split,
+                    min_gain_ratio=min_gain_ratio,
+                )
+                m_cv.fit(X_sub_raw.iloc[tr_i], y_sub[tr_i], n_classes=n_cls)
+                scores.append(accuracy_score(y_sub[va_i], m_cv.predict(X_sub_raw.iloc[va_i])))
+            elif task_type == "classification":
+                m_cv = DecisionTreeClassifier(
+                    criterion="gini",
+                    max_depth=int(d_cand),
+                    min_samples_split=int(min_samples_split),
+                    min_samples_leaf=int(min_samples_leaf),
+                    random_state=int(seed),
+                )
+                m_cv.fit(X_sub_num[tr_i], y_sub[tr_i])
+                scores.append(accuracy_score(y_sub[va_i], m_cv.predict(X_sub_num[va_i])))
+            else:
+                m_cv = DecisionTreeRegressor(
+                    criterion="squared_error",
+                    max_depth=int(d_cand),
+                    min_samples_split=int(min_samples_split),
+                    min_samples_leaf=int(min_samples_leaf),
+                    random_state=int(seed),
+                )
+                m_cv.fit(X_sub_num[tr_i], y_sub[tr_i])
+                scores.append(r2_score(y_sub[va_i], m_cv.predict(X_sub_num[va_i])))
+        candidates.append(
+            {
+                "max_depth": int(d_cand),
+                "cv_mean": round(float(np.mean(scores)), 4),
+                "cv_std": round(float(np.std(scores)), 4),
+            }
+        )
+
+    best_cand = max(
+        candidates,
+        key=lambda c: (round(c["cv_mean"], 5), -c["cv_std"], -c["max_depth"]),
+    )
+    return {
+        "best_depth": int(best_cand["max_depth"]),
+        "best_cv_mean": float(best_cand["cv_mean"]),
+        "best_cv_std": float(best_cand["cv_std"]),
+        "candidates": candidates,
+    }
+
+
 def run_c45_supervised(
     split: Dict[str, Any],
     max_depth: int = 6,
     min_samples_split: int = 4,
     min_gain_ratio: float = 0.01,
     seed: int = 42,
+    auto_depth: bool = True,
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
     task_type = split["task_type"]
@@ -621,6 +729,9 @@ def run_c45_supervised(
             "runtime_ms": elapsed,
             "cv_mean": None,
             "cv_std": None,
+            "selected_max_depth": int(max_depth),
+            "auto_depth": bool(auto_depth),
+            "depth_search": [],
             "mae": None,
             "mse": None,
             "rmse": None,
@@ -636,18 +747,41 @@ def run_c45_supervised(
     y_te = split["y_test"]
     n_cls = len(split["class_labels"])
 
-    tree = C45Classifier(max_depth=max_depth, min_samples_split=min_samples_split, min_gain_ratio=min_gain_ratio)
+    depth_opt = optimize_tree_max_depth(
+        split,
+        model_type="c45",
+        min_samples_split=min_samples_split,
+        min_gain_ratio=min_gain_ratio,
+        seed=seed,
+    )
+    eff_depth = int(depth_opt["best_depth"]) if auto_depth else int(max_depth)
+    matched = next((c for c in depth_opt["candidates"] if c["max_depth"] == eff_depth), None)
+
+    tree = C45Classifier(max_depth=eff_depth, min_samples_split=min_samples_split, min_gain_ratio=min_gain_ratio)
     tree.fit(X_tr, y_tr, n_classes=n_cls)
     y_pred = tree.predict(X_te)
     y_proba = tree.predict_proba(X_te)
     cls_metrics = _evaluate_classification(y_te, y_pred, y_proba, split["class_labels"])
 
-    cv = StratifiedKFold(n_splits=min(int(split["cv_folds"]), max(2, int(pd.Series(y_tr).value_counts().min()))), shuffle=True, random_state=int(seed))
-    cv_scores = []
-    for tr_i, va_i in cv.split(X_tr, y_tr):
-        m_cv = C45Classifier(max_depth=max_depth, min_samples_split=min_samples_split, min_gain_ratio=min_gain_ratio)
-        m_cv.fit(X_tr.iloc[tr_i], y_tr[tr_i], n_classes=n_cls)
-        cv_scores.append(accuracy_score(y_tr[va_i], m_cv.predict(X_tr.iloc[va_i])))
+    if matched is not None:
+        cv_mean = float(matched["cv_mean"])
+        cv_std = float(matched["cv_std"])
+    else:
+        cv = StratifiedKFold(n_splits=min(int(split["cv_folds"]), max(2, int(pd.Series(y_tr).value_counts().min()))), shuffle=True, random_state=int(seed))
+        cv_scores = []
+        for tr_i, va_i in cv.split(X_tr, y_tr):
+            m_cv = C45Classifier(max_depth=eff_depth, min_samples_split=min_samples_split, min_gain_ratio=min_gain_ratio)
+            m_cv.fit(X_tr.iloc[tr_i], y_tr[tr_i], n_classes=n_cls)
+            cv_scores.append(accuracy_score(y_tr[va_i], m_cv.predict(X_tr.iloc[va_i])))
+        cv_mean = float(np.mean(cv_scores))
+        cv_std = float(np.std(cv_scores))
+
+    display_name = f"C4.5 Decision Tree (Auto Depth={eff_depth})" if auto_depth else f"C4.5 Decision Tree (Depth={eff_depth})"
+    params_summary = (
+        f"auto_depth -> best max_depth={eff_depth} ({split['cv_folds']}-Fold CV), min_split={min_samples_split}, min_gr={min_gain_ratio}"
+        if auto_depth
+        else f"max_depth={eff_depth}, min_split={min_samples_split}, min_gr={min_gain_ratio}"
+    )
 
     fi = [
         {"Feature": fname, "Importance": round(float(imp), 4)}
@@ -656,13 +790,16 @@ def run_c45_supervised(
     elapsed = round((time.perf_counter() - t0) * 1000, 2)
     return {
         "id": "c45",
-        "name": "C4.5 Decision Tree (Gain Ratio)",
+        "name": display_name,
         "short_label": "C4.5",
         "task_type": task_type,
-        "params_summary": f"max_depth={max_depth}, min_split={min_samples_split}, min_gr={min_gain_ratio}",
+        "params_summary": params_summary,
         "runtime_ms": elapsed,
-        "cv_mean": float(np.mean(cv_scores)),
-        "cv_std": float(np.std(cv_scores)),
+        "cv_mean": cv_mean,
+        "cv_std": cv_std,
+        "selected_max_depth": int(eff_depth),
+        "auto_depth": bool(auto_depth),
+        "depth_search": depth_opt["candidates"],
         "tree_depth": tree.depth_,
         "leaf_count": tree.leaf_count_,
         "root_summary": tree.root_summary(),
@@ -677,6 +814,7 @@ def run_cart_supervised(
     min_samples_split: int = 4,
     min_samples_leaf: int = 2,
     seed: int = 42,
+    auto_depth: bool = True,
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
     task_type = split["task_type"]
@@ -686,10 +824,20 @@ def run_cart_supervised(
     y_te = split["y_test"]
     cv_folds = int(split["cv_folds"])
 
+    depth_opt = optimize_tree_max_depth(
+        split,
+        model_type="cart",
+        min_samples_split=min_samples_split,
+        min_samples_leaf=min_samples_leaf,
+        seed=seed,
+    )
+    eff_depth = int(depth_opt["best_depth"]) if auto_depth else int(max_depth)
+    matched = next((c for c in depth_opt["candidates"] if c["max_depth"] == eff_depth), None)
+
     if task_type == "classification":
         model = DecisionTreeClassifier(
             criterion="gini",
-            max_depth=int(max_depth),
+            max_depth=int(eff_depth),
             min_samples_split=int(min_samples_split),
             min_samples_leaf=int(min_samples_leaf),
             random_state=int(seed),
@@ -699,19 +847,31 @@ def run_cart_supervised(
         y_proba = model.predict_proba(X_te)
         cls_metrics = _evaluate_classification(y_te, y_pred, y_proba, split["class_labels"])
 
-        cv = StratifiedKFold(n_splits=min(cv_folds, max(2, int(pd.Series(y_tr).value_counts().min()))), shuffle=True, random_state=int(seed))
-        cv_scores = []
-        for tr_i, va_i in cv.split(X_tr, y_tr):
-            m_cv = DecisionTreeClassifier(
-                criterion="gini",
-                max_depth=int(max_depth),
-                min_samples_split=int(min_samples_split),
-                min_samples_leaf=int(min_samples_leaf),
-                random_state=int(seed),
-            )
-            m_cv.fit(X_tr[tr_i], y_tr[tr_i])
-            cv_scores.append(accuracy_score(y_tr[va_i], m_cv.predict(X_tr[va_i])))
+        if matched is not None:
+            cv_mean = float(matched["cv_mean"])
+            cv_std = float(matched["cv_std"])
+        else:
+            cv = StratifiedKFold(n_splits=min(cv_folds, max(2, int(pd.Series(y_tr).value_counts().min()))), shuffle=True, random_state=int(seed))
+            cv_scores = []
+            for tr_i, va_i in cv.split(X_tr, y_tr):
+                m_cv = DecisionTreeClassifier(
+                    criterion="gini",
+                    max_depth=int(eff_depth),
+                    min_samples_split=int(min_samples_split),
+                    min_samples_leaf=int(min_samples_leaf),
+                    random_state=int(seed),
+                )
+                m_cv.fit(X_tr[tr_i], y_tr[tr_i])
+                cv_scores.append(accuracy_score(y_tr[va_i], m_cv.predict(X_tr[va_i])))
+            cv_mean = float(np.mean(cv_scores))
+            cv_std = float(np.std(cv_scores))
 
+        display_name = f"CART (Gini, Auto Depth={eff_depth})" if auto_depth else f"CART (Gini, Depth={eff_depth})"
+        params_summary = (
+            f"auto_depth -> best max_depth={eff_depth} ({cv_folds}-Fold CV), criterion=gini, min_leaf={min_samples_leaf}"
+            if auto_depth
+            else f"criterion=gini, max_depth={eff_depth}, min_leaf={min_samples_leaf}"
+        )
         fi = [
             {"Feature": fname, "Importance": round(float(imp), 4)}
             for fname, imp in sorted(zip(split["feature_names"], model.feature_importances_), key=lambda x: x[1], reverse=True)
@@ -719,13 +879,16 @@ def run_cart_supervised(
         elapsed = round((time.perf_counter() - t0) * 1000, 2)
         return {
             "id": "cart",
-            "name": "CART (Gini Tree)",
+            "name": display_name,
             "short_label": "CART",
             "task_type": task_type,
-            "params_summary": f"criterion=gini, max_depth={max_depth}, min_leaf={min_samples_leaf}",
+            "params_summary": params_summary,
             "runtime_ms": elapsed,
-            "cv_mean": float(np.mean(cv_scores)),
-            "cv_std": float(np.std(cv_scores)),
+            "cv_mean": cv_mean,
+            "cv_std": cv_std,
+            "selected_max_depth": int(eff_depth),
+            "auto_depth": bool(auto_depth),
+            "depth_search": depth_opt["candidates"],
             "tree_depth": int(model.get_depth()),
             "leaf_count": int(model.get_n_leaves()),
             "feature_importances": fi,
@@ -734,7 +897,7 @@ def run_cart_supervised(
 
     model = DecisionTreeRegressor(
         criterion="squared_error",
-        max_depth=int(max_depth),
+        max_depth=int(eff_depth),
         min_samples_split=int(min_samples_split),
         min_samples_leaf=int(min_samples_leaf),
         random_state=int(seed),
@@ -743,19 +906,31 @@ def run_cart_supervised(
     y_pred = model.predict(X_te)
     reg_metrics = _evaluate_regression(y_te, y_pred)
 
-    cv = KFold(n_splits=min(cv_folds, max(2, len(X_tr))), shuffle=True, random_state=int(seed))
-    cv_scores = []
-    for tr_i, va_i in cv.split(X_tr):
-        m_cv = DecisionTreeRegressor(
-            criterion="squared_error",
-            max_depth=int(max_depth),
-            min_samples_split=int(min_samples_split),
-            min_samples_leaf=int(min_samples_leaf),
-            random_state=int(seed),
-        )
-        m_cv.fit(X_tr[tr_i], y_tr[tr_i])
-        cv_scores.append(r2_score(y_tr[va_i], m_cv.predict(X_tr[va_i])))
+    if matched is not None:
+        cv_mean = float(matched["cv_mean"])
+        cv_std = float(matched["cv_std"])
+    else:
+        cv = KFold(n_splits=min(cv_folds, max(2, len(X_tr))), shuffle=True, random_state=int(seed))
+        cv_scores = []
+        for tr_i, va_i in cv.split(X_tr):
+            m_cv = DecisionTreeRegressor(
+                criterion="squared_error",
+                max_depth=int(eff_depth),
+                min_samples_split=int(min_samples_split),
+                min_samples_leaf=int(min_samples_leaf),
+                random_state=int(seed),
+            )
+            m_cv.fit(X_tr[tr_i], y_tr[tr_i])
+            cv_scores.append(r2_score(y_tr[va_i], m_cv.predict(X_tr[va_i])))
+        cv_mean = float(np.mean(cv_scores))
+        cv_std = float(np.std(cv_scores))
 
+    display_name = f"CART (Regression, Auto Depth={eff_depth})" if auto_depth else f"CART (Regression, Depth={eff_depth})"
+    params_summary = (
+        f"auto_depth -> best max_depth={eff_depth} ({cv_folds}-Fold CV), criterion=squared_error, min_leaf={min_samples_leaf}"
+        if auto_depth
+        else f"criterion=squared_error, max_depth={eff_depth}, min_leaf={min_samples_leaf}"
+    )
     fi = [
         {"Feature": fname, "Importance": round(float(imp), 4)}
         for fname, imp in sorted(zip(split["feature_names"], model.feature_importances_), key=lambda x: x[1], reverse=True)
@@ -763,13 +938,16 @@ def run_cart_supervised(
     elapsed = round((time.perf_counter() - t0) * 1000, 2)
     return {
         "id": "cart",
-        "name": "CART (Regression Tree)",
+        "name": display_name,
         "short_label": "CART",
         "task_type": task_type,
-        "params_summary": f"criterion=squared_error, max_depth={max_depth}, min_leaf={min_samples_leaf}",
+        "params_summary": params_summary,
         "runtime_ms": elapsed,
-        "cv_mean": float(np.mean(cv_scores)),
-        "cv_std": float(np.std(cv_scores)),
+        "cv_mean": cv_mean,
+        "cv_std": cv_std,
+        "selected_max_depth": int(eff_depth),
+        "auto_depth": bool(auto_depth),
+        "depth_search": depth_opt["candidates"],
         "tree_depth": int(model.get_depth()),
         "leaf_count": int(model.get_n_leaves()),
         "feature_importances": fi,
@@ -801,6 +979,7 @@ def run_all_supervised(
             min_samples_split=c45_cfg.get("min_samples_split", 4),
             min_gain_ratio=c45_cfg.get("min_gain_ratio", 0.01),
             seed=seed,
+            auto_depth=c45_cfg.get("auto_depth", True),
         ),
         "CART": run_cart_supervised(
             split,
@@ -808,6 +987,7 @@ def run_all_supervised(
             min_samples_split=cart_cfg.get("min_samples_split", 4),
             min_samples_leaf=cart_cfg.get("min_samples_leaf", 2),
             seed=seed,
+            auto_depth=cart_cfg.get("auto_depth", True),
         ),
     }
 

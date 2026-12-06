@@ -3,7 +3,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from modules.algorithms import run_auto_k_search, run_dbscan, run_meanshift
+from modules.algorithms import run_auto_k_search, run_dbscan
 from modules.report_generator import (
     export_metrics_csv,
     export_results_json,
@@ -43,9 +43,6 @@ if auto_k_data is None and X is not None:
             if "DBSCAN" not in cur_results:
                 cur_results["DBSCAN"] = run_dbscan(X, y_true=y_true)
                 st.session_state["algorithm_results"]["DBSCAN"] = cur_results["DBSCAN"]
-            if "Mean Shift" not in cur_results:
-                cur_results["Mean Shift"] = run_meanshift(X, y_true=y_true)
-                st.session_state["algorithm_results"]["Mean Shift"] = cur_results["Mean Shift"]
             st.session_state["auto_k_data"] = run_auto_k_search(
                 X,
                 k_min=2,

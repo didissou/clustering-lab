@@ -13,7 +13,12 @@ from modules.supervised import (
     run_knn_supervised,
 )
 from modules.ui import apply_studio_theme
-from modules.visualizations import plot_confusion_matrix, plot_knn_k_curve, plot_regression_fit
+from modules.visualizations import (
+    plot_confusion_matrix,
+    plot_knn_k_curve,
+    plot_regression_fit,
+    plot_tree_depth_curve,
+)
 
 apply_studio_theme("Supervised Learning", "Supervised")
 
@@ -107,19 +112,51 @@ with col2:
     with st.container(border=True):
         st.subheader("2. C4.5 Decision Tree")
         st.caption("Quinlan C4.5 from scratch (Entropy, Information Gain & SplitInfo Gain Ratio).")
-        c45_depth = st.slider("Max Tree Depth", 2, 12, 6, key="sup_c45_depth")
+        c45_auto_depth = st.checkbox("Auto-Select Best Max Depth (CV)", value=True, key="sup_c45_auto_depth")
+        cur_c45 = st.session_state.get("supervised_results", {}).get("C4.5", {})
+        cur_c45_depth = int(cur_c45.get("selected_max_depth", 6))
+        c45_depth = st.slider(
+            "Max Tree Depth",
+            2,
+            12,
+            min(12, max(2, cur_c45_depth)),
+            disabled=c45_auto_depth,
+            key="sup_c45_depth",
+        )
+        if c45_auto_depth:
+            st.caption(f"★ Active Auto Best Depth = **{cur_c45_depth}** ({split['cv_folds']}-Fold CV)")
         c45_split = st.number_input("Min Samples Split", 2, 30, 4, key="sup_c45_split")
         c45_gr = st.number_input("Min Gain Ratio", 0.0, 0.2, 0.01, step=0.005, key="sup_c45_gr")
-        run_c45 = st.button("Train & Evaluate C4.5", type="primary", use_container_width=True)
+        run_c45 = st.button(
+            "Auto-Select Depth & Evaluate C4.5" if c45_auto_depth else "Train & Evaluate C4.5",
+            type="primary",
+            use_container_width=True,
+        )
 
 with col3:
     with st.container(border=True):
         st.subheader("3. CART Decision Tree")
         st.caption("Binary Gini splitting for Classification or Squared-Error tree for Regression.")
-        cart_depth = st.slider("Max Tree Depth", 2, 14, 6, key="sup_cart_depth")
+        cart_auto_depth = st.checkbox("Auto-Select Best Max Depth (CV)", value=True, key="sup_cart_auto_depth")
+        cur_cart = st.session_state.get("supervised_results", {}).get("CART", {})
+        cur_cart_depth = int(cur_cart.get("selected_max_depth", 6))
+        cart_depth = st.slider(
+            "Max Tree Depth",
+            2,
+            14,
+            min(14, max(2, cur_cart_depth)),
+            disabled=cart_auto_depth,
+            key="sup_cart_depth",
+        )
+        if cart_auto_depth:
+            st.caption(f"★ Active Auto Best Depth = **{cur_cart_depth}** ({split['cv_folds']}-Fold CV)")
         cart_split = st.number_input("Min Samples Split", 2, 30, 4, key="sup_cart_split")
         cart_leaf = st.number_input("Min Samples Leaf", 1, 20, 2, key="sup_cart_leaf")
-        run_cart = st.button("Train & Evaluate CART", type="primary", use_container_width=True)
+        run_cart = st.button(
+            "Auto-Select Depth & Evaluate CART" if cart_auto_depth else "Train & Evaluate CART",
+            type="primary",
+            use_container_width=True,
+        )
 
 run_all_sup = st.button("▶ Train All Supervised Models (KNN, C4.5, CART) on Shared Split", type="primary", use_container_width=True)
 
@@ -159,22 +196,46 @@ if run_knn:
     st.success(f"{res['name']} evaluated in {res['runtime_ms']} ms.")
 
 if run_c45:
-    res = run_c45_supervised(split, max_depth=c45_depth, min_samples_split=c45_split, min_gain_ratio=c45_gr, seed=seed)
+    res = run_c45_supervised(
+        split,
+        max_depth=c45_depth,
+        min_samples_split=c45_split,
+        min_gain_ratio=c45_gr,
+        seed=seed,
+        auto_depth=c45_auto_depth,
+    )
     _record_sup("C4.5", res)
-    st.success(f"C4.5 evaluated in {res['runtime_ms']} ms.")
+    st.success(f"{res['name']} evaluated in {res['runtime_ms']} ms.")
 
 if run_cart:
-    res = run_cart_supervised(split, max_depth=cart_depth, min_samples_split=cart_split, min_samples_leaf=cart_leaf, seed=seed)
+    res = run_cart_supervised(
+        split,
+        max_depth=cart_depth,
+        min_samples_split=cart_split,
+        min_samples_leaf=cart_leaf,
+        seed=seed,
+        auto_depth=cart_auto_depth,
+    )
     _record_sup("CART", res)
-    st.success(f"CART evaluated in {res['runtime_ms']} ms.")
+    st.success(f"{res['name']} evaluated in {res['runtime_ms']} ms.")
 
 if run_all_sup:
     suite = run_all_supervised(
         split,
         params={
             "KNN": {"k": knn_k, "auto_k": knn_auto_k, "metric": knn_metric, "weights": knn_weights},
-            "C4.5": {"max_depth": c45_depth, "min_samples_split": c45_split, "min_gain_ratio": c45_gr},
-            "CART": {"max_depth": cart_depth, "min_samples_split": cart_split, "min_samples_leaf": cart_leaf},
+            "C4.5": {
+                "max_depth": c45_depth,
+                "auto_depth": c45_auto_depth,
+                "min_samples_split": c45_split,
+                "min_gain_ratio": c45_gr,
+            },
+            "CART": {
+                "max_depth": cart_depth,
+                "auto_depth": cart_auto_depth,
+                "min_samples_split": cart_split,
+                "min_samples_leaf": cart_leaf,
+            },
         },
         seed=seed,
     )
@@ -220,5 +281,15 @@ if sup_results:
     if res.get("id") == "knn" and res.get("k_search"):
         st.plotly_chart(
             plot_knn_k_curve(res["k_search"], int(res.get("selected_k", 5)), res["task_type"]),
+            use_container_width=True,
+        )
+    elif res.get("id") in ("c45", "cart") and res.get("depth_search"):
+        st.plotly_chart(
+            plot_tree_depth_curve(
+                res["depth_search"],
+                int(res.get("selected_max_depth", 6)),
+                res["short_label"],
+                res["task_type"],
+            ),
             use_container_width=True,
         )

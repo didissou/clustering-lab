@@ -92,10 +92,7 @@ export const FinalReportPage: React.FC<FinalReportPageProps> = ({
       };
       const label = `★ Best Model: ${rec.algorithmName}${rec.bestK !== null ? ` (K=${rec.bestK})` : ` (${rec.clusterCount} clusters)`}`;
       const showCentroids =
-        rec.algorithmId === 'kmeans' ||
-        rec.algorithmId === 'kmedoids' ||
-        rec.algorithmId === 'gmm' ||
-        rec.algorithmId === 'meanshift';
+        rec.algorithmId === 'kmeans' || rec.algorithmId === 'kmedoids';
       return { model: synthResult, label, showCentroids };
     }
 
@@ -103,10 +100,7 @@ export const FinalReportPage: React.FC<FinalReportPageProps> = ({
     const chosen = results[targetId] ?? bestSil ?? resultList[0];
     const label = `${chosen.name} (${chosen.clusterCount} clusters)`;
     const showCentroids =
-      chosen.id === 'kmeans' ||
-      chosen.id === 'kmedoids' ||
-      chosen.id === 'gmm' ||
-      chosen.id === 'meanshift';
+      chosen.id === 'kmeans' || chosen.id === 'kmedoids';
     return { model: chosen, label, showCentroids };
   }, [vizMode, rec, results, bestSil, resultList, activeVizAlgo]);
 

@@ -109,8 +109,8 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
       });
     }
 
-    // Compute centroids in active X/Y space for algorithms that have centroids (KMeans, GMM, MeanShift)
-    const showCentroids = selectedAlgo === 'kmeans' || selectedAlgo === 'gmm' || selectedAlgo === 'meanshift';
+    // Compute centroids in active X/Y space for algorithms that have centers (KMeans, KMedoids)
+    const showCentroids = selectedAlgo === 'kmeans' || selectedAlgo === 'kmedoids';
     const cents: Array<{ cluster: number; px: number; py: number }> = [];
     if (showCentroids) {
       const clusters = Array.from(new Set(activeResult.labels.filter((l) => l >= 0))).sort((a, b) => a - b);
@@ -305,12 +305,9 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
                 >
                   <option value="kmeans" className="bg-surface-card">{results.kmeans.name}</option>
                   <option value="kmedoids" className="bg-surface-card">{results.kmedoids.name}</option>
-                  <option value="gmm" className="bg-surface-card">{results.gmm.name}</option>
-                  <option value="hierarchical" className="bg-surface-card">{results.hierarchical.name}</option>
                   <option value="agnes" className="bg-surface-card">{results.agnes.name}</option>
                   <option value="diana" className="bg-surface-card">{results.diana.name}</option>
                   <option value="dbscan" className="bg-surface-card">{results.dbscan.name}</option>
-                  <option value="meanshift" className="bg-surface-card">{results.meanshift.name}</option>
                 </select>
               </label>
 
@@ -1342,13 +1339,11 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
                 Hierarchical Dendrogram
               </h2>
               <p className="text-[13px] text-on-surface-variant">
-                {selectedAlgo === 'agnes'
-                  ? `AGNES agglomerative linkage tree cut yielding ${results.agnes.clusterCount} clusters`
-                  : `Agglomerative linkage cut yielding ${results.hierarchical.clusterCount} clusters`}
+                AGNES agglomerative linkage tree cut yielding {results.agnes.clusterCount} clusters
               </p>
             </div>
             <span className="font-mono text-[12px] text-secondary">
-              {selectedAlgo === 'agnes' ? results.agnes.clusterCount : results.hierarchical.clusterCount} subtrees
+              {results.agnes.clusterCount} subtrees
             </span>
           </header>
           <div className="bg-surface-canvas border border-border-subtle rounded-md p-4 flex-1 flex items-center justify-center">
@@ -1362,7 +1357,7 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
               <path d="M245,160 L245,110 L295,110 L295,160" fill="none" stroke="#10B981" strokeWidth="1.5" />
               <path d="M345,160 L345,125 L395,125 L395,160" fill="none" stroke="#F59E0B" strokeWidth="1.5" />
               <text x="26" y="58" fill="#F43F5E" fontSize="10" fontFamily="JetBrains Mono">
-                Cut threshold (k={results.hierarchical.clusterCount})
+                Cut threshold (k={results.agnes.clusterCount})
               </text>
             </svg>
           </div>

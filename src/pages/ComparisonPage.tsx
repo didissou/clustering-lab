@@ -24,8 +24,6 @@ interface ComparisonPageProps {
   onApplyManualModel: (algoId: AlgorithmId, k: number | null) => void;
 }
 
-const CORE_UNSUPERVISED_IDS: AlgorithmId[] = ['kmeans', 'kmedoids', 'dbscan', 'agnes', 'diana'];
-
 export const ComparisonPage: React.FC<ComparisonPageProps> = ({
   results,
   autoKResult,
@@ -38,24 +36,14 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({
   onApplyOptimalKForAll,
   onApplyManualModel,
 }) => {
-  const [includeExtraModels, setIncludeExtraModels] = useState(false);
-
-  const rows = useMemo(() => {
-    const all = Object.values(results);
-    return includeExtraModels ? all : all.filter((r) => CORE_UNSUPERVISED_IDS.includes(r.id));
-  }, [results, includeExtraModels]);
-
-  const filteredAutoK = useMemo(() => {
-    return includeExtraModels
-      ? autoKResult.byAlgorithm
-      : autoKResult.byAlgorithm.filter((a) => CORE_UNSUPERVISED_IDS.includes(a.algorithmId));
-  }, [autoKResult.byAlgorithm, includeExtraModels]);
+  const rows = useMemo(() => Object.values(results), [results]);
+  const filteredAutoK = autoKResult.byAlgorithm;
 
   const prec = settings.precision;
   const rec = autoKResult.recommendation;
 
   const [inspectedAlgo, setInspectedAlgo] = useState<AlgorithmId>(
-    CORE_UNSUPERVISED_IDS.includes(rec.algorithmId) ? rec.algorithmId : 'kmeans'
+    filteredAutoK.some((a) => a.algorithmId === rec.algorithmId) ? rec.algorithmId : 'kmeans'
   );
   const [manualAlgo, setManualAlgo] = useState<AlgorithmId>(rec.algorithmId);
   const [manualK, setManualK] = useState<number>(rec.bestK ?? 4);
@@ -180,17 +168,6 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIncludeExtraModels((v) => !v)}
-            className={`px-3.5 py-2.5 rounded border font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
-              includeExtraModels
-                ? 'bg-primary/15 border-primary/50 text-secondary'
-                : 'bg-surface-elevated border-border-strong text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            {includeExtraModels ? 'Showing All 8 Clustering Models' : 'Core 5 Unsupervised (+ Show All 8)'}
-          </button>
           <button
             type="button"
             onClick={onOptimizeDBSCAN}
@@ -406,9 +383,6 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({
                 <option value="dbscan">DBSCAN (Density-based)</option>
                 <option value="agnes">AGNES</option>
                 <option value="diana">DIANA</option>
-                <option value="hierarchical">Hierarchical</option>
-                <option value="meanshift">Mean Shift</option>
-                <option value="gmm">Gaussian Mixture (GMM)</option>
               </select>
             </label>
 

@@ -272,7 +272,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               Category 1 · Unsupervised Learning
             </span>
             <h2 className="font-headline text-[18px] font-bold text-on-surface">
-              Clustering Analytics (K-Means, K-Medoids, DBSCAN, AGNES, DIANA)
+              Clustering Analytics (K-Means, K-Medoids, AGNES, DIANA, DBSCAN)
             </h2>
           </div>
           <button
@@ -579,7 +579,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
             <div>
               <h3 className="font-headline text-[14px] font-semibold text-on-surface">Unsupervised Clustering</h3>
-              <p className="text-[13px] text-on-surface-variant">K-Means, K-Medoids, DBSCAN, AGNES, DIANA</p>
+              <p className="text-[13px] text-on-surface-variant">K-Means, K-Medoids, AGNES, DIANA, DBSCAN</p>
             </div>
           </button>
 

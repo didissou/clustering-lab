@@ -353,18 +353,21 @@ export function computePCA2D(matrix: number[][]): {
   const centered = matrix.map((r) => r.map((v, j) => v - means[j]));
 
   const cov: number[][] = Array.from({ length: d }, () => new Array(d).fill(0));
-  for (let i = 0; i < n; i++) {
+  const covStride = Math.max(1, Math.floor(n / 1200));
+  let covCount = 0;
+  for (let i = 0; i < n; i += covStride) {
     const row = centered[i];
     for (let a = 0; a < d; a++) {
       for (let b = a; b < d; b++) {
         cov[a][b] += row[a] * row[b];
       }
     }
+    covCount += 1;
   }
   let totalVar = 0;
   for (let a = 0; a < d; a++) {
     for (let b = a; b < d; b++) {
-      cov[a][b] /= Math.max(1, n - 1);
+      cov[a][b] /= Math.max(1, covCount - 1);
       cov[b][a] = cov[a][b];
     }
     totalVar += cov[a][a];
@@ -507,269 +510,6 @@ function runKMeansCore(
   return { labels, centroids, inertia };
 }
 
-function runKMedoidsCore(
-  matrix: number[][],
-  k: number,
-  metric: DistanceMetric,
-  maxIter: number,
-  seed: number
-): { labels: number[]; medoids: number[][] } {
-  const n = matrix.length;
-  if (n === 0) return { labels: [], medoids: [] };
-  const clampedK = Math.min(Math.max(1, k), n);
-
-  const maxExact = 220;
-  let repPoints = matrix;
-  if (n > maxExact) {
-    const km = runKMeansCore(matrix, maxExact, 'k-means++', 10, seed);
-    repPoints = km.centroids;
-  }
-
-  const m = repPoints.length;
-  const effK = Math.min(clampedK, m);
-  const dist = new Float64Array(m * m);
-  for (let i = 0; i < m; i++) {
-    for (let j = i + 1; j < m; j++) {
-      const d = calcDistance(repPoints[i], repPoints[j], metric);
-      dist[i * m + j] = d;
-      dist[j * m + i] = d;
-    }
-  }
-
-  // Deterministic PAM BUILD initialization
-  const medoidIdx: number[] = [];
-  let bestFirst = 0;
-  let bestFirstSum = Infinity;
-  for (let i = 0; i < m; i++) {
-    let s = 0;
-    for (let j = 0; j < m; j++) s += dist[i * m + j];
-    if (s < bestFirstSum) {
-      bestFirstSum = s;
-      bestFirst = i;
-    }
-  }
-  medoidIdx.push(bestFirst);
-
-  const nearestDist = new Float64Array(m);
-  for (let i = 0; i < m; i++) nearestDist[i] = dist[i * m + bestFirst];
-
-  while (medoidIdx.length < effK) {
-    let bestGain = -1;
-    let candidate = 0;
-    for (let i = 0; i < m; i++) {
-      if (medoidIdx.includes(i)) continue;
-      let gain = 0;
-      for (let j = 0; j < m; j++) {
-        const diff = nearestDist[j] - dist[i * m + j];
-        if (diff > 0) gain += diff;
-      }
-      if (gain > bestGain) {
-        bestGain = gain;
-        candidate = i;
-      }
-    }
-    medoidIdx.push(candidate);
-    for (let j = 0; j < m; j++) {
-      if (dist[candidate * m + j] < nearestDist[j]) {
-        nearestDist[j] = dist[candidate * m + j];
-      }
-    }
-  }
-
-  // PAM iterative assignment + medoid re-centering within each cluster
-  const repLabels = new Array(m).fill(0);
-  const iters = Math.min(25, Math.max(5, maxIter));
-  for (let iter = 0; iter < iters; iter++) {
-    let changed = false;
-    for (let i = 0; i < m; i++) {
-      let bestC = 0;
-      let bestD = Infinity;
-      for (let c = 0; c < effK; c++) {
-        const d = dist[i * m + medoidIdx[c]];
-        if (d < bestD) {
-          bestD = d;
-          bestC = c;
-        }
-      }
-      if (repLabels[i] !== bestC) {
-        repLabels[i] = bestC;
-        changed = true;
-      }
-    }
-
-    for (let c = 0; c < effK; c++) {
-      const members: number[] = [];
-      for (let i = 0; i < m; i++) {
-        if (repLabels[i] === c) members.push(i);
-      }
-      if (members.length === 0) continue;
-      let bestMember = medoidIdx[c];
-      let minCost = Infinity;
-      for (const cand of members) {
-        let cost = 0;
-        for (const other of members) cost += dist[cand * m + other];
-        if (cost < minCost) {
-          minCost = cost;
-          bestMember = cand;
-        }
-      }
-      if (bestMember !== medoidIdx[c]) {
-        medoidIdx[c] = bestMember;
-        changed = true;
-      }
-    }
-    if (!changed) break;
-  }
-
-  const medoids = medoidIdx.map((idx) => [...repPoints[idx]]);
-  const labels = matrix.map((pt) => {
-    let bestC = 0;
-    let bestD = Infinity;
-    for (let c = 0; c < medoids.length; c++) {
-      const d = calcDistance(pt, medoids[c], metric);
-      if (d < bestD) {
-        bestD = d;
-        bestC = c;
-      }
-    }
-    return bestC;
-  });
-
-  return { labels, medoids };
-}
-
-function runHierarchicalCore(
-  matrix: number[][],
-  nClusters: number,
-  linkage: 'Ward' | 'Complete' | 'Average' | 'Single',
-  metric: DistanceMetric,
-  captureKs?: number[]
-): { labels: number[]; merges: DendrogramMerge[]; labelsByK?: Map<number, number[]> } {
-  const n = matrix.length;
-  if (n === 0) return { labels: [], merges: [] };
-  const targetK = Math.min(Math.max(2, nClusters), n);
-  const captureSet = captureKs ? new Set(captureKs) : null;
-  const labelsByK = captureKs ? new Map<number, number[]>() : undefined;
-
-  const maxSample = 80;
-  let repPoints = matrix;
-  let pointToRep: number[] | null = null;
-
-  if (n > maxSample) {
-    const km = runKMeansCore(matrix, maxSample, 'k-means++', 12, 1337);
-    repPoints = km.centroids;
-    pointToRep = km.labels;
-  }
-
-  const m = repPoints.length;
-  interface ClusterNode {
-    id: number;
-    members: number[];
-    centroid: number[];
-  }
-  let clusters: ClusterNode[] = repPoints.map((pt, idx) => ({
-    id: idx,
-    members: [idx],
-    centroid: [...pt],
-  }));
-
-  const effectiveMetric: DistanceMetric = linkage === 'Ward' ? 'euclidean' : metric;
-
-  const clusterDistance = (a: ClusterNode, b: ClusterNode): number => {
-    if (linkage === 'Ward') {
-      const na = a.members.length;
-      const nb = b.members.length;
-      return Math.sqrt(((2 * na * nb) / (na + nb)) * sqDist(a.centroid, b.centroid));
-    }
-    if (linkage === 'Single') {
-      let best = Infinity;
-      for (const ia of a.members) {
-        for (const ib of b.members) {
-          const d = calcDistance(repPoints[ia], repPoints[ib], effectiveMetric);
-          if (d < best) best = d;
-        }
-      }
-      return best;
-    }
-    if (linkage === 'Complete') {
-      let worst = 0;
-      for (const ia of a.members) {
-        for (const ib of b.members) {
-          const d = calcDistance(repPoints[ia], repPoints[ib], effectiveMetric);
-          if (d > worst) worst = d;
-        }
-      }
-      return worst;
-    }
-    let total = 0;
-    for (const ia of a.members) {
-      for (const ib of b.members) {
-        total += calcDistance(repPoints[ia], repPoints[ib], effectiveMetric);
-      }
-    }
-    return total / (a.members.length * b.members.length);
-  };
-
-  let nextId = m;
-  const merges: DendrogramMerge[] = [];
-  let cutSnapshot: ClusterNode[] | null = null;
-
-  const groupsToLabels = (groups: ClusterNode[]): number[] => {
-    const repLabels = new Array(m).fill(0);
-    groups.forEach((c, cIdx) => {
-      c.members.forEach((memberIdx) => {
-        repLabels[memberIdx] = cIdx;
-      });
-    });
-    return pointToRep ? pointToRep.map((repIdx) => repLabels[repIdx]) : repLabels;
-  };
-
-  while (clusters.length > 1) {
-    if (clusters.length === targetK) {
-      cutSnapshot = clusters.map((c) => ({ ...c, members: [...c.members] }));
-    }
-    if (captureSet?.has(clusters.length) && labelsByK) {
-      labelsByK.set(clusters.length, groupsToLabels(clusters));
-    }
-    let bestI = 0;
-    let bestJ = 1;
-    let bestD = Infinity;
-    for (let i = 0; i < clusters.length; i++) {
-      for (let j = i + 1; j < clusters.length; j++) {
-        const d = clusterDistance(clusters[i], clusters[j]);
-        if (d < bestD) {
-          bestD = d;
-          bestI = i;
-          bestJ = j;
-        }
-      }
-    }
-    const mergedMembers = [...clusters[bestI].members, ...clusters[bestJ].members];
-    const dims = repPoints[0].length;
-    const newCentroid = new Array(dims).fill(0);
-    for (const idx of mergedMembers) {
-      for (let d = 0; d < dims; d++) newCentroid[d] += repPoints[idx][d];
-    }
-    for (let d = 0; d < dims; d++) newCentroid[d] /= mergedMembers.length;
-
-    merges.push({
-      left: clusters[bestI].id,
-      right: clusters[bestJ].id,
-      distance: Number(bestD.toFixed(3)),
-      size: mergedMembers.length,
-    });
-
-    const next: ClusterNode[] = [];
-    for (let i = 0; i < clusters.length; i++) {
-      if (i !== bestI && i !== bestJ) next.push(clusters[i]);
-    }
-    next.push({ id: nextId++, members: mergedMembers, centroid: newCentroid });
-    clusters = next;
-  }
-
-  const finalGroups = cutSnapshot ?? clusters;
-  return { labels: groupsToLabels(finalGroups), merges, labelsByK };
-}
 
 function buildDistanceTable(points: number[][], metric: DistanceMetric): Float64Array {
   const m = points.length;
@@ -797,11 +537,11 @@ function runAGNESCore(
   const captureSet = captureKs ? new Set(captureKs) : null;
   const labelsByK = captureKs ? new Map<number, number[]>() : undefined;
 
-  const maxExact = 200;
+  const maxExact = 100;
   let repPoints = matrix;
   let pointToRep: number[] | null = null;
   if (n > maxExact) {
-    const km = runKMeansCore(matrix, 180, 'k-means++', 12, 1337);
+    const km = runKMeansCore(matrix, 90, 'k-means++', 10, 1337);
     repPoints = km.centroids;
     pointToRep = km.labels;
   }
@@ -972,11 +712,11 @@ function runDIANACore(
   const captureSet = captureKs ? new Set(captureKs) : null;
   const labelsByK = captureKs ? new Map<number, number[]>() : undefined;
 
-  const maxExact = 180;
+  const maxExact = 90;
   let repPoints = matrix;
   let pointToRep: number[] | null = null;
   if (n > maxExact) {
-    const km = runKMeansCore(matrix, 160, 'k-means++', 12, 1337);
+    const km = runKMeansCore(matrix, 80, 'k-means++', 10, 1337);
     repPoints = km.centroids;
     pointToRep = km.labels;
   }
@@ -1137,6 +877,7 @@ function runDBSCANCore(
   };
 
   let clusterId = 0;
+  const queued = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     if (labels[i] !== -2) continue;
     const neighbors = regionQuery(i);
@@ -1145,7 +886,14 @@ function runDBSCANCore(
       continue;
     }
     labels[i] = clusterId;
-    const queue = [...neighbors];
+    queued[i] = 1;
+    const queue: number[] = [];
+    for (const nb of neighbors) {
+      if (!queued[nb] && (labels[nb] === -2 || labels[nb] === -1)) {
+        queued[nb] = 1;
+        queue.push(nb);
+      }
+    }
     let qPtr = 0;
     while (qPtr < queue.length) {
       const current = queue[qPtr++];
@@ -1155,7 +903,10 @@ function runDBSCANCore(
       const curNeighbors = regionQuery(current);
       if (curNeighbors.length >= minSamples) {
         for (const nb of curNeighbors) {
-          if (labels[nb] === -2 || labels[nb] === -1) queue.push(nb);
+          if (!queued[nb] && (labels[nb] === -2 || labels[nb] === -1)) {
+            queued[nb] = 1;
+            queue.push(nb);
+          }
         }
       }
     }
@@ -1165,167 +916,141 @@ function runDBSCANCore(
   return { labels };
 }
 
-function runMeanShiftCore(
+function runKMedoidsCore(
   matrix: number[][],
-  bandwidth: number,
-  binSeeding: boolean
-): { labels: number[] } {
-  const n = matrix.length;
-  if (n === 0) return { labels: [] };
-  const d = matrix[0].length;
-  const bwSq = bandwidth * bandwidth;
-
-  let seeds: number[][];
-  if (binSeeding) {
-    const binMap = new Map<string, number[]>();
-    const binSize = Math.max(0.25, bandwidth * 0.5);
-    for (let i = 0; i < n; i++) {
-      const key = matrix[i].map((v) => Math.round(v / binSize)).join(',');
-      if (!binMap.has(key)) binMap.set(key, [...matrix[i]]);
-    }
-    seeds = Array.from(binMap.values()).slice(0, 90);
-  } else {
-    const step = Math.max(1, Math.floor(n / 90));
-    seeds = [];
-    for (let i = 0; i < n; i += step) seeds.push([...matrix[i]]);
-  }
-
-  const shiftedModes: number[][] = [];
-  for (const seedPt of seeds) {
-    let cur = [...seedPt];
-    for (let iter = 0; iter < 15; iter++) {
-      const next = new Array(d).fill(0);
-      let weightSum = 0;
-      for (let i = 0; i < n; i++) {
-        const d2 = sqDist(cur, matrix[i]);
-        if (d2 <= bwSq * 2.5) {
-          const w = Math.exp(-d2 / (2 * bwSq));
-          weightSum += w;
-          for (let j = 0; j < d; j++) next[j] += w * matrix[i][j];
-        }
-      }
-      if (weightSum === 0) break;
-      for (let j = 0; j < d; j++) next[j] /= weightSum;
-      const move = Math.sqrt(sqDist(cur, next));
-      cur = next;
-      if (move < 1e-3) break;
-    }
-
-    let merged = false;
-    for (const mode of shiftedModes) {
-      if (Math.sqrt(sqDist(mode, cur)) < bandwidth * 0.65) {
-        merged = true;
-        break;
-      }
-    }
-    if (!merged) shiftedModes.push(cur);
-  }
-
-  const activeModes = shiftedModes.length > 0 ? shiftedModes : [matrix[0]];
-  const labels = matrix.map((pt) => {
-    let best = 0;
-    let bestD = Infinity;
-    for (let m = 0; m < activeModes.length; m++) {
-      const dist = sqDist(pt, activeModes[m]);
-      if (dist < bestD) {
-        bestD = dist;
-        best = m;
-      }
-    }
-    return best;
-  });
-
-  return { labels };
-}
-
-function runGMMCore(
-  matrix: number[][],
-  nComponents: number,
-  covarianceType: 'Full' | 'Tied' | 'Diag' | 'Spherical',
+  k: number,
+  metric: DistanceMetric,
   maxIter: number,
   seed: number
-): { labels: number[]; bic: number } {
+): { labels: number[]; medoids: number[][] } {
   const n = matrix.length;
-  if (n === 0) return { labels: [], bic: 0 };
-  const d = matrix[0].length;
-  const k = Math.min(Math.max(2, nComponents), n);
+  if (n === 0) return { labels: [], medoids: [] };
+  const clampedK = Math.min(Math.max(1, k), n);
 
-  let means = runKMeansCore(matrix, k, 'k-means++', 15, seed).centroids;
-  const weights = new Array(k).fill(1 / k);
-  const vars = Array.from({ length: k }, () => new Array(d).fill(1.0));
-  const resp = Array.from({ length: n }, () => new Array(k).fill(1 / k));
-
-  const covPenalty =
-    covarianceType === 'Full'
-      ? 1.0
-      : covarianceType === 'Tied'
-        ? 0.92
-        : covarianceType === 'Diag'
-          ? 0.85
-          : 0.78;
-
-  let logLikelihood = 0;
-  const iters = Math.min(50, Math.max(5, Math.round(maxIter / 5)));
-  for (let iter = 0; iter < iters; iter++) {
-    logLikelihood = 0;
-    for (let i = 0; i < n; i++) {
-      const logs = new Array(k);
-      let maxLog = -Infinity;
-      for (let c = 0; c < k; c++) {
-        let quad = 0;
-        let logDet = 0;
-        for (let j = 0; j < d; j++) {
-          const v = Math.max(0.05, vars[c][j]);
-          const diff = matrix[i][j] - means[c][j];
-          quad += (diff * diff) / v;
-          logDet += Math.log(v);
-        }
-        const lp = Math.log(Math.max(1e-6, weights[c])) - 0.5 * (logDet + quad * covPenalty);
-        logs[c] = lp;
-        if (lp > maxLog) maxLog = lp;
-      }
-      let sumExp = 0;
-      for (let c = 0; c < k; c++) {
-        const e = Math.exp(logs[c] - maxLog);
-        resp[i][c] = e;
-        sumExp += e;
-      }
-      logLikelihood += maxLog + Math.log(sumExp || 1);
-      for (let c = 0; c < k; c++) resp[i][c] /= sumExp || 1;
+  // Deterministic strided coreset keeps PAM distance matrix O(110^2) so large datasets never stall
+  const maxExact = 110;
+  let sub: number[][];
+  if (n > maxExact) {
+    const step = n / maxExact;
+    sub = [];
+    for (let i = 0; i < maxExact; i++) {
+      sub.push(matrix[Math.min(n - 1, Math.floor(i * step))]);
     }
+  } else {
+    sub = matrix;
+  }
 
-    for (let c = 0; c < k; c++) {
-      let nk = 0;
-      for (let i = 0; i < n; i++) nk += resp[i][c];
-      nk = Math.max(1e-3, nk);
-      weights[c] = nk / n;
-      for (let j = 0; j < d; j++) {
-        let sum = 0;
-        for (let i = 0; i < n; i++) sum += resp[i][c] * matrix[i][j];
-        means[c][j] = sum / nk;
+  const m = sub.length;
+  const effK = Math.min(clampedK, m);
+  const dist = buildDistanceTable(sub, metric);
+  const rng = createRng(seed);
+
+  // PAM BUILD phase
+  const medoidIdx: number[] = [];
+  const isMedoid = new Uint8Array(m);
+
+  let firstIdx = Math.floor(rng() * m) % m;
+  let bestSum = Infinity;
+  for (let i = 0; i < m; i++) {
+    let s = 0;
+    const row = i * m;
+    for (let j = 0; j < m; j++) s += dist[row + j];
+    if (s < bestSum) {
+      bestSum = s;
+      firstIdx = i;
+    }
+  }
+  medoidIdx.push(firstIdx);
+  isMedoid[firstIdx] = 1;
+
+  const nearestDist = new Float64Array(m);
+  for (let i = 0; i < m; i++) nearestDist[i] = dist[i * m + firstIdx];
+
+  while (medoidIdx.length < effK) {
+    let bestCand = -1;
+    let bestGain = -Infinity;
+    for (let j = 0; j < m; j++) {
+      if (isMedoid[j]) continue;
+      let gain = 0;
+      const col = j * m;
+      for (let i = 0; i < m; i++) {
+        const diff = nearestDist[i] - dist[col + i];
+        if (diff > 0) gain += diff;
       }
-      for (let j = 0; j < d; j++) {
-        let varSum = 0;
-        for (let i = 0; i < n; i++) {
-          const diff = matrix[i][j] - means[c][j];
-          varSum += resp[i][c] * diff * diff;
-        }
-        vars[c][j] = Math.max(0.08, varSum / nk);
+      if (gain > bestGain) {
+        bestGain = gain;
+        bestCand = j;
       }
+    }
+    if (bestCand < 0) break;
+    medoidIdx.push(bestCand);
+    isMedoid[bestCand] = 1;
+    for (let i = 0; i < m; i++) {
+      const d = dist[i * m + bestCand];
+      if (d < nearestDist[i]) nearestDist[i] = d;
     }
   }
 
-  const labels = resp.map((row) => {
-    let best = 0;
-    for (let c = 1; c < k; c++) {
-      if (row[c] > row[best]) best = c;
+  // Fast PAM medoid refinement within clusters
+  const subLabels = new Int32Array(m);
+  const iters = Math.min(20, Math.max(5, maxIter));
+  for (let iter = 0; iter < iters; iter++) {
+    for (let i = 0; i < m; i++) {
+      let bestC = 0;
+      let bestD = Infinity;
+      const row = i * m;
+      for (let c = 0; c < medoidIdx.length; c++) {
+        const d = dist[row + medoidIdx[c]];
+        if (d < bestD) {
+          bestD = d;
+          bestC = c;
+        }
+      }
+      subLabels[i] = bestC;
     }
-    return best;
-  });
 
-  const numParams = k * (2 * d + 1) - 1;
-  const bic = Math.round(Math.abs(-2 * logLikelihood + numParams * Math.log(Math.max(2, n))));
-  return { labels, bic };
+    let changed = false;
+    for (let c = 0; c < medoidIdx.length; c++) {
+      const members: number[] = [];
+      for (let i = 0; i < m; i++) {
+        if (subLabels[i] === c) members.push(i);
+      }
+      if (members.length === 0) continue;
+      let bestMember = medoidIdx[c];
+      let bestCost = Infinity;
+      for (const cand of members) {
+        let cost = 0;
+        const row = cand * m;
+        for (const other of members) cost += dist[row + other];
+        if (cost < bestCost) {
+          bestCost = cost;
+          bestMember = cand;
+        }
+      }
+      if (bestMember !== medoidIdx[c]) {
+        medoidIdx[c] = bestMember;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+
+  const medoids = medoidIdx.map((idx) => [...sub[idx]]);
+  const labels = new Array<number>(n);
+  for (let i = 0; i < n; i++) {
+    let bestC = 0;
+    let bestD = Infinity;
+    for (let c = 0; c < medoids.length; c++) {
+      const d = calcDistance(matrix[i], medoids[c], metric);
+      if (d < bestD) {
+        bestD = d;
+        bestC = c;
+      }
+    }
+    labels[i] = bestC;
+  }
+
+  return { labels, medoids };
 }
 
 function computeValidationMetrics(
@@ -1439,8 +1164,8 @@ function computeValidationMetrics(
   }
   const daviesBouldin = dbSum / k;
 
-  // Sampled Silhouette on non-noise points
-  const stride = Math.max(1, Math.floor(nonNoiseIndices.length / 260));
+  // Sampled Silhouette on non-noise points (bounded to 120 samples for sub-millisecond UI updates)
+  const stride = Math.max(1, Math.floor(nonNoiseIndices.length / 120));
   const sampleIndices: number[] = [];
   for (let p = 0; p < nonNoiseIndices.length; p += stride) {
     sampleIndices.push(nonNoiseIndices[p]);
@@ -1578,7 +1303,6 @@ export function executeAlgorithm(
 ): AlgorithmRunResult {
   const t0 = performance.now();
   let labels: number[] = [];
-  let bic: number | undefined;
   let hierarchicalCoeff: number | undefined;
   let dendrogramMerges: DendrogramMerge[] | undefined;
   let name = '';
@@ -1609,19 +1333,6 @@ export function executeAlgorithm(
     name = `K-Medoids (k=${params.kmedoids.k})`;
     shortLabel = 'PAM';
     paramsSummary = `k=${params.kmedoids.k}, metric=${params.kmedoids.metric}, max_iter=${params.kmedoids.maxIter}`;
-  } else if (id === 'hierarchical') {
-    const res = runHierarchicalCore(
-      processed.matrix,
-      params.hierarchical.nClusters,
-      params.hierarchical.linkage,
-      params.hierarchical.metric
-    );
-    labels = res.labels;
-    dendrogramMerges = res.merges;
-    name = `Hierarchical (${params.hierarchical.linkage})`;
-    shortLabel = 'Hier';
-    const metricUsed = params.hierarchical.linkage === 'Ward' ? 'euclidean' : params.hierarchical.metric;
-    paramsSummary = `n_clusters=${params.hierarchical.nClusters}, linkage=${params.hierarchical.linkage.toLowerCase()}, metric=${metricUsed}`;
   } else if (id === 'agnes') {
     const res = runAGNESCore(
       processed.matrix,
@@ -1648,7 +1359,7 @@ export function executeAlgorithm(
     name = `DIANA (k=${params.diana.nClusters})`;
     shortLabel = 'DIANA';
     paramsSummary = `k=${params.diana.nClusters}, criterion=${params.diana.splitCriterion}, metric=${params.diana.metric}`;
-  } else if (id === 'dbscan') {
+  } else {
     const res = runDBSCANCore(
       processed.matrix,
       params.dbscan.eps,
@@ -1659,32 +1370,9 @@ export function executeAlgorithm(
     name = `DBSCAN (eps=${params.dbscan.eps.toFixed(2)})`;
     shortLabel = 'DB';
     paramsSummary = `eps=${params.dbscan.eps.toFixed(2)}, min_samples=${params.dbscan.minSamples}, metric=${params.dbscan.metric}`;
-  } else if (id === 'meanshift') {
-    const res = runMeanShiftCore(
-      processed.matrix,
-      params.meanshift.bandwidth,
-      params.meanshift.binSeeding
-    );
-    labels = res.labels;
-    name = 'Mean Shift';
-    shortLabel = 'MS';
-    paramsSummary = `bandwidth=${params.meanshift.bandwidth.toFixed(2)}, bin_seeding=${params.meanshift.binSeeding ? 'True' : 'False'}`;
-  } else {
-    const res = runGMMCore(
-      processed.matrix,
-      params.gmm.nComponents,
-      params.gmm.covarianceType,
-      params.gmm.maxIter,
-      seed
-    );
-    labels = res.labels;
-    bic = res.bic;
-    name = 'Gaussian Mixture (GMM)';
-    shortLabel = 'GMM';
-    paramsSummary = `n_components=${params.gmm.nComponents}, covariance=${params.gmm.covarianceType.toLowerCase()}, max_iter=${params.gmm.maxIter}`;
   }
 
-  const runtimeMs = Math.max(8, Math.round(performance.now() - t0));
+  const runtimeMs = Math.max(4, Math.round(performance.now() - t0));
   const metrics = computeValidationMetrics(processed.matrix, labels, processed.groundTruth);
 
   const uniqueClusters = Array.from(new Set(labels.filter((l) => l >= 0))).sort((a, b) => a - b);
@@ -1739,7 +1427,6 @@ export function executeAlgorithm(
     calinskiHarabasz: metrics.calinskiHarabasz,
     ari: metrics.ari,
     nmi: metrics.nmi,
-    bic,
     hierarchicalCoeff,
     runtimeMs,
     compositeScore,
@@ -1756,11 +1443,8 @@ export function runAllAlgorithmsSuite(
   return {
     kmeans: executeAlgorithm('kmeans', processed, params, seed),
     kmedoids: executeAlgorithm('kmedoids', processed, params, seed),
-    gmm: executeAlgorithm('gmm', processed, params, seed),
-    hierarchical: executeAlgorithm('hierarchical', processed, params, seed),
     agnes: executeAlgorithm('agnes', processed, params, seed),
     diana: executeAlgorithm('diana', processed, params, seed),
-    meanshift: executeAlgorithm('meanshift', processed, params, seed),
     dbscan: executeAlgorithm('dbscan', processed, params, seed),
   };
 }
@@ -1772,10 +1456,8 @@ export function applyKToParams(
 ): AlgorithmParams {
   if (algoId === 'kmeans') return { ...params, kmeans: { ...params.kmeans, k } };
   if (algoId === 'kmedoids') return { ...params, kmedoids: { ...params.kmedoids, k } };
-  if (algoId === 'hierarchical') return { ...params, hierarchical: { ...params.hierarchical, nClusters: k } };
   if (algoId === 'agnes') return { ...params, agnes: { ...params.agnes, nClusters: k } };
   if (algoId === 'diana') return { ...params, diana: { ...params.diana, nClusters: k } };
-  if (algoId === 'gmm') return { ...params, gmm: { ...params.gmm, nComponents: k } };
   return params;
 }
 
@@ -1786,10 +1468,8 @@ export const K_COMPATIBLE_ALGORITHMS: Array<{
 }> = [
   { id: 'kmeans', name: 'K-Means', shortLabel: 'KM' },
   { id: 'kmedoids', name: 'K-Medoids (PAM)', shortLabel: 'PAM' },
-  { id: 'hierarchical', name: 'Hierarchical', shortLabel: 'Hier' },
   { id: 'agnes', name: 'AGNES', shortLabel: 'AGNES' },
   { id: 'diana', name: 'DIANA', shortLabel: 'DIANA' },
-  { id: 'gmm', name: 'Gaussian Mixture (GMM)', shortLabel: 'GMM' },
 ];
 
 function scoreEntriesAcrossRange(entries: AutoKEntry[]): AutoKEntry[] {
@@ -1845,15 +1525,7 @@ export function runAutoKSearch(
   for (const meta of K_COMPATIBLE_ALGORITHMS) {
     const t0 = performance.now();
     let precomputedLabels: Map<number, number[]> | undefined;
-    if (meta.id === 'hierarchical') {
-      precomputedLabels = runHierarchicalCore(
-        processed.matrix,
-        maxK,
-        params.hierarchical.linkage,
-        params.hierarchical.metric,
-        kRange
-      ).labelsByK;
-    } else if (meta.id === 'agnes') {
+    if (meta.id === 'agnes') {
       precomputedLabels = runAGNESCore(
         processed.matrix,
         maxK,
@@ -1872,34 +1544,23 @@ export function runAutoKSearch(
     }
 
     const rawEntries: AutoKEntry[] = kRange.map((kVal) => {
-      let labels: number[] = [];
-      if (precomputedLabels?.has(kVal)) {
-        labels = precomputedLabels.get(kVal)!;
-      } else if (meta.id === 'kmeans') {
-        labels = runKMeansCore(
-          processed.matrix,
-          kVal,
-          params.kmeans.initMethod,
-          Math.min(120, params.kmeans.maxIter),
-          seed
-        ).labels;
-      } else if (meta.id === 'kmedoids') {
-        labels = runKMedoidsCore(
-          processed.matrix,
-          kVal,
-          params.kmedoids.metric,
-          15,
-          seed
-        ).labels;
-      } else {
-        labels = runGMMCore(
-          processed.matrix,
-          kVal,
-          params.gmm.covarianceType,
-          Math.min(80, params.gmm.maxIter),
-          seed
-        ).labels;
-      }
+      const labels =
+        precomputedLabels?.get(kVal) ??
+        (meta.id === 'kmedoids'
+          ? runKMedoidsCore(
+              processed.matrix,
+              kVal,
+              params.kmedoids.metric,
+              Math.min(20, params.kmedoids.maxIter),
+              seed
+            ).labels
+          : runKMeansCore(
+              processed.matrix,
+              kVal,
+              params.kmeans.initMethod,
+              Math.min(50, params.kmeans.maxIter),
+              seed
+            ).labels);
 
       const metrics = computeValidationMetrics(processed.matrix, labels, processed.groundTruth);
       return {
@@ -1932,7 +1593,7 @@ export function runAutoKSearch(
     });
   }
 
-  // Compare all Auto-K winners (+ valid non-K algorithms DBSCAN & Mean Shift) globally
+  // Compare all Auto-K winners (+ valid non-K algorithm DBSCAN) globally
   interface Candidate {
     algorithmId: AlgorithmId;
     algorithmName: string;
@@ -1968,7 +1629,7 @@ export function runAutoKSearch(
   }
 
   if (nonKResults) {
-    (['dbscan', 'meanshift'] as AlgorithmId[]).forEach((id) => {
+    (['dbscan'] as AlgorithmId[]).forEach((id) => {
       const r = nonKResults[id];
       if (
         r &&
@@ -2106,37 +1767,41 @@ export function optimizeDBSCAN(
 
   const baseEpsCandidates =
     metric === 'cosine'
-      ? [0.05, 0.1, 0.18, 0.28, 0.4, 0.55]
+      ? [0.06, 0.14, 0.24, 0.38]
       : Array.from(
           new Set([
-            Number(Math.max(0.15, q(0.2)).toFixed(2)),
-            Number(Math.max(0.25, q(0.4)).toFixed(2)),
-            Number(Math.max(0.35, q(0.6)).toFixed(2)),
-            Number(Math.max(0.5, q(0.8)).toFixed(2)),
-            Number(Math.max(0.7, q(0.92)).toFixed(2)),
-            0.5,
-            0.75,
-            1.1,
+            Number(Math.max(0.18, q(0.25)).toFixed(2)),
+            Number(Math.max(0.3, q(0.5)).toFixed(2)),
+            Number(Math.max(0.45, q(0.75)).toFixed(2)),
+            Number(Math.max(0.65, q(0.9)).toFixed(2)),
           ])
         ).sort((a, b) => a - b);
 
-  const epsCandidates = baseEpsCandidates.slice(0, 6);
-  const minSampleCandidates = [3, 5, 8, 12].filter((ms) => ms < Math.max(4, n));
+  const epsCandidates = baseEpsCandidates.slice(0, 4);
+  const minSampleCandidates = [3, 5, 8].filter((ms) => ms < Math.max(4, n));
+
+  // If dataset is large, evaluate DBSCAN tuning grid on a deterministic subsample so UI never stalls
+  const gridStride = Math.max(1, Math.floor(n / 600));
+  const gridMatrix = gridStride === 1 ? matrix : matrix.filter((_, idx) => idx % gridStride === 0);
+  const gridN = gridMatrix.length;
 
   const rawEntries: DbscanGridEntry[] = [];
   for (const eps of epsCandidates) {
     for (const minSamples of minSampleCandidates) {
-      const { labels } = runDBSCANCore(matrix, eps, minSamples, metric);
+      const { labels } = runDBSCANCore(gridMatrix, eps, minSamples, metric);
       const uniqueClusters = new Set(labels.filter((l) => l >= 0)).size;
       const noiseCount = labels.filter((l) => l < 0).length;
-      const noiseRatio = n > 0 ? noiseCount / n : 1;
-      const metrics = computeValidationMetrics(matrix, labels, null);
+      const noiseRatio = gridN > 0 ? noiseCount / gridN : 1;
+      const metrics =
+        uniqueClusters >= 2 && noiseRatio < 0.7
+          ? computeValidationMetrics(gridMatrix, labels, null)
+          : { silhouette: null, daviesBouldin: null, calinskiHarabasz: null };
 
       rawEntries.push({
         eps,
         minSamples,
         clusterCount: uniqueClusters,
-        noiseCount,
+        noiseCount: gridStride === 1 ? noiseCount : Math.round((noiseCount / Math.max(1, gridN)) * n),
         noiseRatio: Number(noiseRatio.toFixed(3)),
         silhouette: metrics.silhouette,
         daviesBouldin: metrics.daviesBouldin,

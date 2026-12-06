@@ -23,6 +23,7 @@ interface SupervisedLearningPageProps {
   onChangeParams: (next: SupervisedParams) => void;
   onRunAlgorithm: (id: SupervisedAlgorithmId) => void;
   onOptimizeKNN: () => void;
+  onOptimizeTreeDepth: (id: 'c45' | 'cart') => void;
   onRunAll: () => void;
 }
 
@@ -43,6 +44,7 @@ export const SupervisedLearningPage: React.FC<SupervisedLearningPageProps> = ({
   onChangeParams,
   onRunAlgorithm,
   onOptimizeKNN,
+  onOptimizeTreeDepth,
   onRunAll,
 }) => {
   const [inspectedId, setInspectedId] = useState<SupervisedAlgorithmId>('knn');
@@ -331,19 +333,55 @@ export const SupervisedLearningPage: React.FC<SupervisedLearningPageProps> = ({
             </header>
 
             <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
+              <div className="flex items-center justify-between gap-2 rounded bg-surface-canvas border border-border-subtle px-3 py-2">
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={params.c45.autoDepth}
+                    onChange={(e) => {
+                      const nextAuto = e.target.checked;
+                      onChangeParams({
+                        ...params,
+                        c45: { ...params.c45, autoDepth: nextAuto },
+                      });
+                      if (nextAuto) {
+                        onOptimizeTreeDepth('c45');
+                        setInspectedId('c45');
+                      }
+                    }}
+                    className="accent-secondary w-3.5 h-3.5"
+                  />
+                  <span className="font-label text-[12px] font-medium text-on-surface">
+                    Auto-Select Best Max Depth ({split.cvFolds}-Fold CV)
+                  </span>
+                </label>
+                <span className="font-mono text-[11px] font-semibold text-secondary">
+                  {params.c45.autoDepth
+                    ? `Auto ★ D=${results.c45.selectedMaxDepth ?? params.c45.maxDepth}`
+                    : `Manual D=${params.c45.maxDepth}`}
+                </span>
+              </div>
+
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between text-[12px]">
-                  <span className="font-label text-on-surface">Max Tree Depth</span>
-                  <span className="font-mono text-secondary font-semibold">{params.c45.maxDepth}</span>
+                  <span className="font-label text-on-surface">
+                    Max Tree Depth {params.c45.autoDepth ? '· CV Optimal' : '· Manual'}
+                  </span>
+                  <span className="font-mono text-secondary font-semibold">
+                    {params.c45.autoDepth ? (results.c45.selectedMaxDepth ?? params.c45.maxDepth) : params.c45.maxDepth}
+                  </span>
                 </div>
                 <input
                   type="range"
                   min={2}
                   max={12}
                   step={1}
-                  value={params.c45.maxDepth}
+                  value={params.c45.autoDepth ? (results.c45.selectedMaxDepth ?? params.c45.maxDepth) : params.c45.maxDepth}
                   onChange={(e) =>
-                    onChangeParams({ ...params, c45: { ...params.c45, maxDepth: Number(e.target.value) } })
+                    onChangeParams({
+                      ...params,
+                      c45: { ...params.c45, autoDepth: false, maxDepth: Number(e.target.value) },
+                    })
                   }
                   className="w-full accent-primary cursor-pointer"
                 />
@@ -388,23 +426,37 @@ export const SupervisedLearningPage: React.FC<SupervisedLearningPageProps> = ({
             </div>
           </div>
 
-          <footer className="pt-3 border-t border-border-subtle flex flex-col gap-3">
+          <footer className="pt-3 border-t border-border-subtle flex flex-col gap-2.5">
             <div className="font-mono text-[12px] text-on-surface-variant tabular-nums">
               {results.c45.taskType === 'classification'
-                ? `Acc: ${pct(results.c45.accuracy)} · F1: ${pct(results.c45.f1Score)} · Depth: ${results.c45.treeDepth ?? '-'}`
+                ? `Best Max=${results.c45.selectedMaxDepth ?? params.c45.maxDepth} · Acc: ${pct(results.c45.accuracy)} · F1: ${pct(results.c45.f1Score)} · Depth: ${results.c45.treeDepth ?? '-'}`
                 : 'Classification only (switch target or task mode)'}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                onRunAlgorithm('c45');
-                setInspectedId('c45');
-              }}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90"
-            >
-              <Play className="w-4 h-4" />
-              <span>Train &amp; Predict C4.5</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={split.taskType === 'regression'}
+                onClick={() => {
+                  onOptimizeTreeDepth('c45');
+                  setInspectedId('c45');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-secondary/15 border border-secondary/40 text-secondary font-label text-[12px] font-semibold hover:bg-secondary/25 disabled:opacity-50"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Best Depth (CV)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onRunAlgorithm('c45');
+                  setInspectedId('c45');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-primary text-on-primary font-label text-[12px] font-semibold hover:opacity-90"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>Train C4.5</span>
+              </button>
+            </div>
           </footer>
         </article>
 
@@ -426,19 +478,55 @@ export const SupervisedLearningPage: React.FC<SupervisedLearningPageProps> = ({
             </header>
 
             <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
+              <div className="flex items-center justify-between gap-2 rounded bg-surface-canvas border border-border-subtle px-3 py-2">
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={params.cart.autoDepth}
+                    onChange={(e) => {
+                      const nextAuto = e.target.checked;
+                      onChangeParams({
+                        ...params,
+                        cart: { ...params.cart, autoDepth: nextAuto },
+                      });
+                      if (nextAuto) {
+                        onOptimizeTreeDepth('cart');
+                        setInspectedId('cart');
+                      }
+                    }}
+                    className="accent-secondary w-3.5 h-3.5"
+                  />
+                  <span className="font-label text-[12px] font-medium text-on-surface">
+                    Auto-Select Best Max Depth ({split.cvFolds}-Fold CV)
+                  </span>
+                </label>
+                <span className="font-mono text-[11px] font-semibold text-secondary">
+                  {params.cart.autoDepth
+                    ? `Auto ★ D=${results.cart.selectedMaxDepth ?? params.cart.maxDepth}`
+                    : `Manual D=${params.cart.maxDepth}`}
+                </span>
+              </div>
+
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between text-[12px]">
-                  <span className="font-label text-on-surface">Max Tree Depth</span>
-                  <span className="font-mono text-secondary font-semibold">{params.cart.maxDepth}</span>
+                  <span className="font-label text-on-surface">
+                    Max Tree Depth {params.cart.autoDepth ? '· CV Optimal' : '· Manual'}
+                  </span>
+                  <span className="font-mono text-secondary font-semibold">
+                    {params.cart.autoDepth ? (results.cart.selectedMaxDepth ?? params.cart.maxDepth) : params.cart.maxDepth}
+                  </span>
                 </div>
                 <input
                   type="range"
                   min={2}
-                  max={15}
+                  max={14}
                   step={1}
-                  value={params.cart.maxDepth}
+                  value={params.cart.autoDepth ? (results.cart.selectedMaxDepth ?? params.cart.maxDepth) : params.cart.maxDepth}
                   onChange={(e) =>
-                    onChangeParams({ ...params, cart: { ...params.cart, maxDepth: Number(e.target.value) } })
+                    onChangeParams({
+                      ...params,
+                      cart: { ...params.cart, autoDepth: false, maxDepth: Number(e.target.value) },
+                    })
                   }
                   className="w-full accent-primary cursor-pointer"
                 />
@@ -482,23 +570,36 @@ export const SupervisedLearningPage: React.FC<SupervisedLearningPageProps> = ({
             </div>
           </div>
 
-          <footer className="pt-3 border-t border-border-subtle flex flex-col gap-3">
+          <footer className="pt-3 border-t border-border-subtle flex flex-col gap-2.5">
             <div className="font-mono text-[12px] text-on-surface-variant tabular-nums">
               {results.cart.taskType === 'classification'
-                ? `Acc: ${pct(results.cart.accuracy)} · F1: ${pct(results.cart.f1Score)} · Leaves: ${results.cart.leafCount ?? '-'}`
-                : `R²: ${num(results.cart.r2Score)} · RMSE: ${num(results.cart.rmse)} · MAE: ${num(results.cart.mae)}`}
+                ? `Best Max=${results.cart.selectedMaxDepth ?? params.cart.maxDepth} · Acc: ${pct(results.cart.accuracy)} · F1: ${pct(results.cart.f1Score)} · Leaves: ${results.cart.leafCount ?? '-'}`
+                : `Best Max=${results.cart.selectedMaxDepth ?? params.cart.maxDepth} · R²: ${num(results.cart.r2Score)} · RMSE: ${num(results.cart.rmse)} · MAE: ${num(results.cart.mae)}`}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                onRunAlgorithm('cart');
-                setInspectedId('cart');
-              }}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90"
-            >
-              <Play className="w-4 h-4" />
-              <span>Train &amp; Predict CART</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onOptimizeTreeDepth('cart');
+                  setInspectedId('cart');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-secondary/15 border border-secondary/40 text-secondary font-label text-[12px] font-semibold hover:bg-secondary/25"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Best Depth (CV)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onRunAlgorithm('cart');
+                  setInspectedId('cart');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-primary text-on-primary font-label text-[12px] font-semibold hover:opacity-90"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>Train CART</span>
+              </button>
+            </div>
           </footer>
         </article>
       </section>
@@ -781,6 +882,85 @@ export const SupervisedLearningPage: React.FC<SupervisedLearningPageProps> = ({
             })()}
           </div>
         )}
+
+        {(activeRes.id === 'c45' || activeRes.id === 'cart') &&
+          activeRes.depthSearchResults &&
+          activeRes.depthSearchResults.length > 0 && (
+            <div className="bg-surface-canvas border border-border-subtle rounded-md p-4 flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-headline text-[14px] font-semibold text-on-surface">
+                    {activeRes.shortLabel} Automatic Best Max Tree Depth Selection ({split.cvFolds}-Fold CV · Depth = 2..
+                    {activeRes.depthSearchResults[activeRes.depthSearchResults.length - 1].depth})
+                  </h3>
+                  <p className="text-[12px] text-on-surface-variant">
+                    Selected{' '}
+                    <span className="font-mono text-secondary font-semibold">
+                      Max Depth = {activeRes.selectedMaxDepth}
+                    </span>{' '}
+                    maximizing cross-validation{' '}
+                    {activeRes.taskType === 'classification' ? 'Accuracy' : 'R² Score'} without touching the test split.
+                  </p>
+                </div>
+                <span className="font-mono text-[12px] font-semibold text-secondary">
+                  ★ Best Depth = {activeRes.selectedMaxDepth} (
+                  {activeRes.taskType === 'classification'
+                    ? `${((activeRes.cvMean ?? 0) * 100).toFixed(1)}%`
+                    : (activeRes.cvMean ?? 0).toFixed(prec)}
+                  )
+                </span>
+              </div>
+              {(() => {
+                const cands = activeRes.depthSearchResults!;
+                const vals = cands.map((c) => c.cvMean);
+                const minV = Math.min(...vals);
+                const maxV = Math.max(...vals);
+                const lo = activeRes.taskType === 'classification' ? Math.max(0, minV - 0.05) : minV - 0.05;
+                const hi = maxV + 0.02;
+                const span = Math.max(0.05, hi - lo);
+                return (
+                  <div className="overflow-x-auto pb-1">
+                    <div
+                      className="grid gap-1.5 items-end pt-2 min-w-[440px]"
+                      style={{ gridTemplateColumns: `repeat(${cands.length}, minmax(26px, 1fr))` }}
+                    >
+                      {cands.map((cand) => {
+                        const isBest = cand.depth === activeRes.selectedMaxDepth;
+                        const hPct = Math.max(12, Math.min(100, ((cand.cvMean - lo) / span) * 100));
+                        return (
+                          <div key={cand.depth} className="flex flex-col items-center gap-1">
+                            <span className="font-mono text-[9px] text-on-surface-variant tabular-nums">
+                              {activeRes.taskType === 'classification'
+                                ? `${(cand.cvMean * 100).toFixed(0)}%`
+                                : cand.cvMean.toFixed(2)}
+                            </span>
+                            <div className="w-full h-20 flex items-end justify-center bg-surface-card/60 rounded-sm px-0.5 py-0.5">
+                              <div
+                                className="w-full rounded-sm transition-all"
+                                style={{
+                                  height: `${hPct}%`,
+                                  backgroundColor: isBest ? '#22D3EE' : MODEL_COLORS[activeRes.id],
+                                  opacity: isBest ? 1 : 0.45,
+                                }}
+                                title={`Max Depth=${cand.depth}: CV=${cand.cvMean} (±${cand.cvStd})`}
+                              />
+                            </div>
+                            <span
+                              className={`font-mono text-[10px] tabular-nums ${
+                                isBest ? 'text-secondary font-bold' : 'text-on-surface-variant'
+                              }`}
+                            >
+                              D={cand.depth}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
       </section>
     </div>
   );

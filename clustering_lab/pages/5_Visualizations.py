@@ -254,10 +254,7 @@ if viz_type in ("All Charts", "Silhouette Analysis"):
         st.info("Silhouette profile requires at least 2 valid non-noise clusters.")
 
 if viz_type in ("All Charts", "Hierarchical Dendrogram"):
-    if algo_choice == "AGNES":
-        linkage_method = results.get("AGNES", {}).get("params", {}).get("linkage", "average")
-    else:
-        linkage_method = results.get("Hierarchical", {}).get("params", {}).get("linkage", "ward")
+    linkage_method = results.get("AGNES", {}).get("params", {}).get("linkage", "average")
     fig_dend = plot_dendrogram_figure(X, linkage_method=linkage_method)
     st.pyplot(fig_dend)
 

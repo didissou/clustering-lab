@@ -9,11 +9,8 @@ from modules.algorithms import (
     run_auto_k_search,
     run_dbscan,
     run_diana,
-    run_gmm,
-    run_hierarchical,
     run_kmeans,
     run_kmedoids,
-    run_meanshift,
 )
 from modules.ui import apply_studio_theme
 
@@ -21,8 +18,8 @@ apply_studio_theme("Unsupervised Learning", "Algorithms")
 
 st.title("Unsupervised Learning (Clustering Algorithms)")
 st.caption(
-    "Category 1 (Unsupervised Only): K-Means, K-Medoids, DBSCAN, AGNES, DIANA (+ Hierarchical, Mean Shift, GMM). "
-    "Auto-detect Best K (2..10) for K-based models and optimize (eps, min_samples) directly for DBSCAN."
+    "Category 1 (Unsupervised Only): K-Means, K-Medoids (PAM), AGNES, DIANA, and DBSCAN. "
+    "Auto-detect Best K (2..10) for K-based models and auto-optimize (eps, min_samples) directly for DBSCAN."
 )
 
 X = st.session_state.get("scaled_matrix")
@@ -54,7 +51,7 @@ def _record_result(name: str, res: dict) -> None:
 # Batch, Auto-K & DBSCAN Optimizer Action Bar
 bar_c1, bar_c2, bar_c3 = st.columns(3)
 with bar_c1:
-    run_all_clicked = st.button("▶ Run All Clustering Algorithms", type="primary", use_container_width=True)
+    run_all_clicked = st.button("▶ Run All 5 Algorithms", type="primary", use_container_width=True)
 with bar_c2:
     auto_k_clicked = st.button("✨ Auto-Detect Best K (2..10) & Best Model", type="secondary", use_container_width=True)
 with bar_c3:
@@ -80,10 +77,10 @@ with col1:
 with col2:
     with st.container(border=True):
         st.subheader("2. K-Medoids (PAM)")
-        st.caption("Medoid-based partitioning robust to outliers using real sample representatives.")
+        st.caption("Representative medoid partitioning robust to outliers across distance metrics.")
         kmed_k = st.slider("Number of clusters (K)", 2, 10, 3, key="kmed_k")
         kmed_metric = st.selectbox("Distance metric", ["euclidean", "manhattan", "cosine"], key="kmed_metric")
-        kmed_iter = st.number_input("Maximum iterations", 20, 500, 100, step=20, key="kmed_iter")
+        kmed_iter = st.number_input("Maximum iterations", 10, 500, 100, step=20, key="kmed_iter")
         if st.button("Run K-Medoids", type="primary", use_container_width=True):
             try:
                 res = run_kmedoids(X, k=kmed_k, metric=kmed_metric, max_iter=kmed_iter, seed=seed, y_true=y_true)
@@ -96,27 +93,7 @@ col3, col4 = st.columns(2)
 
 with col3:
     with st.container(border=True):
-        st.subheader("3. Hierarchical Clustering")
-        st.caption("Agglomerative bottom-up merging with linkage tree construction.")
-        hc_k = st.slider("Number of clusters", 2, 10, 3, key="hc_k")
-        hc_link = st.selectbox("Linkage method", ["ward", "complete", "average", "single"], key="hc_link")
-        hc_metric = st.selectbox(
-            "Distance metric",
-            ["euclidean", "manhattan", "cosine"],
-            disabled=(hc_link == "ward"),
-            key="hc_metric",
-        )
-        if st.button("Run Hierarchical", type="primary", use_container_width=True):
-            try:
-                res = run_hierarchical(X, n_clusters=hc_k, linkage_method=hc_link, metric=hc_metric, y_true=y_true)
-                _record_result("Hierarchical", res)
-                st.success(f"Hierarchical completed in {res['execution_time_ms']} ms ({res['n_clusters']} clusters).")
-            except Exception as exc:
-                st.error(str(exc))
-
-with col4:
-    with st.container(border=True):
-        st.subheader("4. AGNES (Agglomerative Nesting)")
+        st.subheader("3. AGNES (Agglomerative Nesting)")
         st.caption("Bottom-up hierarchical clustering (Kaufman & Rousseeuw) with Agglomerative Coefficient.")
         ag_k = st.slider("Number of clusters", 2, 10, 3, key="ag_k")
         ag_link = st.selectbox("Linkage method", ["average", "complete", "single", "ward"], key="ag_link")
@@ -137,11 +114,9 @@ with col4:
             except Exception as exc:
                 st.error(str(exc))
 
-col5, col6 = st.columns(2)
-
-with col5:
+with col4:
     with st.container(border=True):
-        st.subheader("5. DIANA (Divisive Analysis)")
+        st.subheader("4. DIANA (Divisive Analysis)")
         st.caption("Top-down divisive hierarchical splitting isolating high-dissimilarity splinter clusters.")
         di_k = st.slider("Number of clusters", 2, 10, 3, key="di_k")
         di_crit = st.selectbox("Split criterion", ["diameter", "dispersion"], key="di_crit")
@@ -154,85 +129,90 @@ with col5:
             except Exception as exc:
                 st.error(str(exc))
 
-with col6:
+col5, _ = st.columns(2)
+
+with col5:
     with st.container(border=True):
-        st.subheader("6. DBSCAN")
-        st.caption("Density-based spatial clustering detecting arbitrary shapes and outliers.")
-        db_eps = st.slider("Epsilon (eps)", 0.1, 3.0, 0.6, step=0.05, key="db_eps")
-        db_min = st.number_input("Minimum samples", 2, 50, 5, key="db_min")
+        st.subheader("5. DBSCAN")
+        st.caption("Density-based spatial clustering with automatic Best min_samples & epsilon search.")
+        db_auto = st.checkbox("Auto-Select Best Min Samples & Epsilon", value=True, key="db_auto")
+        cur_db_opt = st.session_state.get("dbscan_opt_data")
+        default_eps = float(cur_db_opt["best_eps"]) if cur_db_opt else 0.6
+        default_min = int(cur_db_opt["best_min_samples"]) if cur_db_opt else 5
+        if db_auto and cur_db_opt:
+            st.caption(f"★ Active Auto Best ε = **{default_eps}** | min_samples = **{default_min}**")
+        db_eps = st.slider(
+            "Epsilon (eps)",
+            0.05,
+            3.0,
+            min(3.0, max(0.05, default_eps)),
+            step=0.05,
+            disabled=db_auto,
+            key="db_eps",
+        )
+        db_min = st.number_input(
+            "Minimum samples",
+            2,
+            50,
+            min(50, max(2, default_min)),
+            disabled=db_auto,
+            key="db_min",
+        )
         db_metric = st.selectbox("Distance metric", ["euclidean", "manhattan", "cosine"], key="db_metric")
-        if st.button("Run DBSCAN", type="primary", use_container_width=True):
+        if st.button("Auto-Optimize & Run DBSCAN" if db_auto else "Run DBSCAN", type="primary", use_container_width=True):
             try:
-                res = run_dbscan(X, eps=db_eps, min_samples=db_min, metric=db_metric, y_true=y_true)
-                _record_result("DBSCAN", res)
-                st.success(
-                    f"DBSCAN completed in {res['execution_time_ms']} ms ({res['n_clusters']} clusters, {res['noise_count']} noise points)."
-                )
-            except Exception as exc:
-                st.error(str(exc))
-
-col7, col8 = st.columns(2)
-
-with col7:
-    with st.container(border=True):
-        st.subheader("7. Mean Shift")
-        st.caption("Non-parametric mode-seeking algorithm using kernel density estimation.")
-        ms_bw = st.slider("Bandwidth", 0.3, 3.5, 1.3, step=0.1, key="ms_bw")
-        ms_bin = st.checkbox("Cluster bin seeding", value=True, key="ms_bin")
-        if st.button("Run Mean Shift", type="primary", use_container_width=True):
-            try:
-                res = run_meanshift(X, bandwidth=ms_bw, bin_seeding=ms_bin, y_true=y_true)
-                _record_result("Mean Shift", res)
-                st.success(f"Mean Shift completed in {res['execution_time_ms']} ms ({res['n_clusters']} clusters).")
-            except Exception as exc:
-                st.error(str(exc))
-
-with col8:
-    with st.container(border=True):
-        st.subheader("8. Gaussian Mixture Model (GMM)")
-        st.caption("Probabilistic soft-clustering via Expectation-Maximization.")
-        gmm_n = st.slider("Number of components", 2, 10, 3, key="gmm_n")
-        gmm_cov = st.selectbox("Covariance type", ["full", "tied", "diag", "spherical"], key="gmm_cov")
-        gmm_iter = st.number_input("Maximum iterations", 20, 500, 100, step=20, key="gmm_iter")
-        if st.button("Run GMM", type="primary", use_container_width=True):
-            try:
-                res = run_gmm(X, n_components=gmm_n, covariance_type=gmm_cov, max_iter=gmm_iter, seed=seed, y_true=y_true)
-                _record_result("GMM", res)
-                st.success(f"GMM completed in {res['execution_time_ms']} ms ({res['n_clusters']} clusters).")
+                if db_auto:
+                    db_opt_res = optimize_dbscan(X, metric=db_metric, y_true=y_true)
+                    st.session_state["dbscan_opt_data"] = db_opt_res
+                    res = db_opt_res["best_result"]
+                    _record_result("DBSCAN", res)
+                    st.success(
+                        f"DBSCAN auto-optimized in {db_opt_res['duration_ms']} ms "
+                        f"(eps={db_opt_res['best_eps']}, min_samples={db_opt_res['best_min_samples']}, "
+                        f"{res['n_clusters']} clusters, {res['noise_count']} noise)."
+                    )
+                else:
+                    res = run_dbscan(X, eps=db_eps, min_samples=db_min, metric=db_metric, y_true=y_true)
+                    _record_result("DBSCAN", res)
+                    st.success(
+                        f"DBSCAN completed in {res['execution_time_ms']} ms ({res['n_clusters']} clusters, {res['noise_count']} noise points)."
+                    )
             except Exception as exc:
                 st.error(str(exc))
 
 if run_all_clicked:
-    with st.spinner("Executing all 8 clustering algorithms..."):
+    with st.spinner("Executing all 5 clustering algorithms..."):
         _record_result("K-Means", run_kmeans(X, k=km_k, init_method=km_init, max_iter=km_iter, seed=seed, y_true=y_true))
         _record_result("K-Medoids", run_kmedoids(X, k=kmed_k, metric=kmed_metric, max_iter=kmed_iter, seed=seed, y_true=y_true))
-        _record_result("Hierarchical", run_hierarchical(X, n_clusters=hc_k, linkage_method=hc_link, metric=hc_metric, y_true=y_true))
         _record_result("AGNES", run_agnes(X, n_clusters=ag_k, linkage_method=ag_link, metric=ag_metric, y_true=y_true))
         _record_result("DIANA", run_diana(X, n_clusters=di_k, metric=di_metric, split_criterion=di_crit, y_true=y_true))
-        _record_result("DBSCAN", run_dbscan(X, eps=db_eps, min_samples=db_min, metric=db_metric, y_true=y_true))
-        _record_result("Mean Shift", run_meanshift(X, bandwidth=ms_bw, bin_seeding=ms_bin, y_true=y_true))
-        _record_result("GMM", run_gmm(X, n_components=gmm_n, covariance_type=gmm_cov, max_iter=gmm_iter, seed=seed, y_true=y_true))
-    st.success("All 8 clustering algorithms executed successfully.")
+        if db_auto:
+            db_opt_res = optimize_dbscan(X, metric=db_metric, y_true=y_true)
+            st.session_state["dbscan_opt_data"] = db_opt_res
+            _record_result("DBSCAN", db_opt_res["best_result"])
+        else:
+            _record_result("DBSCAN", run_dbscan(X, eps=db_eps, min_samples=db_min, metric=db_metric, y_true=y_true))
+    st.success("All 5 clustering algorithms executed successfully.")
     st.rerun()
 
 if auto_k_clicked:
-    with st.spinner("Testing K = 2..10 across all K-compatible algorithms..."):
-        # Ensure non-K models are also evaluated if not already in session
+    with st.spinner("Testing K = 2..10 across K-Means, K-Medoids, AGNES, and DIANA..."):
+        # Ensure DBSCAN is also evaluated if not already in session
         cur_results = dict(st.session_state["algorithm_results"])
         if "DBSCAN" not in cur_results:
-            cur_results["DBSCAN"] = run_dbscan(X, eps=db_eps, min_samples=db_min, metric=db_metric, y_true=y_true)
+            if db_auto:
+                db_opt_res = optimize_dbscan(X, metric=db_metric, y_true=y_true)
+                st.session_state["dbscan_opt_data"] = db_opt_res
+                cur_results["DBSCAN"] = db_opt_res["best_result"]
+            else:
+                cur_results["DBSCAN"] = run_dbscan(X, eps=db_eps, min_samples=db_min, metric=db_metric, y_true=y_true)
             _record_result("DBSCAN", cur_results["DBSCAN"])
-        if "Mean Shift" not in cur_results:
-            cur_results["Mean Shift"] = run_meanshift(X, bandwidth=ms_bw, bin_seeding=ms_bin, y_true=y_true)
-            _record_result("Mean Shift", cur_results["Mean Shift"])
 
         overrides = {
             "K-Means": {"init_method": km_init, "max_iter": km_iter},
             "K-Medoids": {"metric": kmed_metric, "max_iter": kmed_iter},
-            "Hierarchical": {"linkage_method": hc_link, "metric": hc_metric},
             "AGNES": {"linkage_method": ag_link, "metric": ag_metric},
             "DIANA": {"metric": di_metric, "split_criterion": di_crit},
-            "GMM": {"covariance_type": gmm_cov, "max_iter": gmm_iter},
         }
         auto_k_data = run_auto_k_search(
             X,

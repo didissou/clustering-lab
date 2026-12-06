@@ -2,6 +2,7 @@ import {
   ClassificationClassMetric,
   DataRow,
   DatasetInfo,
+  DepthCandidate,
   DistanceMetric,
   KnnKCandidate,
   PreprocessingConfig,
@@ -629,15 +630,17 @@ function trainC45Tree(
 
 function predictC45Row(node: C45Node, row: Array<string | number>): { pred: number; probs: number[] } {
   let cur = node;
-  while (!cur.isLeaf && cur.featureIdx !== undefined) {
+  let guard = 0;
+  while (!cur.isLeaf && cur.featureIdx !== undefined && guard++ < 64) {
     if (cur.isNumeric) {
       const val = Number(row[cur.featureIdx]);
-      cur = val <= (cur.threshold ?? 0) ? (cur.left ?? cur) : (cur.right ?? cur);
-      if (cur === node && !cur.isLeaf) break;
+      const next = val <= (cur.threshold ?? 0) ? cur.left : cur.right;
+      if (!next || next === cur) break;
+      cur = next;
     } else {
       const key = String(row[cur.featureIdx]);
       const next = cur.children?.get(key);
-      if (!next) {
+      if (!next || next === cur) {
         return { pred: cur.prediction, probs: cur.probs };
       }
       cur = next;
@@ -847,8 +850,11 @@ function trainCARTTree(
 
 function predictCARTRow(node: CARTNode, row: number[]): { pred: number; probs: number[] } {
   let cur = node;
-  while (!cur.isLeaf && cur.featureIdx !== undefined) {
-    cur = row[cur.featureIdx] <= (cur.threshold ?? 0) ? (cur.left ?? cur) : (cur.right ?? cur);
+  let guard = 0;
+  while (!cur.isLeaf && cur.featureIdx !== undefined && guard++ < 64) {
+    const next = row[cur.featureIdx] <= (cur.threshold ?? 0) ? cur.left : cur.right;
+    if (!next || next === cur) break;
+    cur = next;
   }
   return { pred: cur.prediction, probs: cur.probs };
 }
@@ -1143,7 +1149,23 @@ export function optimizeKnnBestK(
     };
   }
 
-  const foldAssign = buildCVFoldAssignments(split.yTrain, split.taskType, folds, seed);
+  // Guard large datasets so KNN CV sweep never stalls the UI thread
+  const maxCvRows = 500;
+  let evalIndices: number[];
+  if (n > maxCvRows) {
+    const stride = n / maxCvRows;
+    evalIndices = [];
+    for (let s = 0; s < maxCvRows; s++) {
+      evalIndices.push(Math.min(n - 1, Math.floor(s * stride)));
+    }
+  } else {
+    evalIndices = Array.from({ length: n }, (_, i) => i);
+  }
+
+  const evalY = evalIndices.map((idx) => split.yTrain[idx]);
+  const evalX = evalIndices.map((idx) => split.XTrainNumeric[idx]);
+  const nEval = evalY.length;
+  const foldAssign = buildCVFoldAssignments(evalY, split.taskType, folds, seed);
   const cCount = Math.max(1, split.classLabels.length);
 
   interface FoldCache {
@@ -1153,32 +1175,32 @@ export function optimizeKnnBestK(
   }
 
   const foldCaches: FoldCache[] = [];
-  let minFoldTrainLen = n;
+  let minFoldTrainLen = nEval;
 
   for (let f = 0; f < folds; f++) {
     const trIdx: number[] = [];
     const valIdx: number[] = [];
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < nEval; i++) {
       if (foldAssign[i] === f) valIdx.push(i);
       else trIdx.push(i);
     }
     if (trIdx.length === 0 || valIdx.length === 0) continue;
 
     minFoldTrainLen = Math.min(minFoldTrainLen, trIdx.length);
-    const yTr = trIdx.map((i) => split.yTrain[i]);
-    const yVal = valIdx.map((i) => split.yTrain[i]);
+    const yTr = trIdx.map((i) => evalY[i]);
+    const yVal = valIdx.map((i) => evalY[i]);
 
     const { trainScaled, testScaled } = fitTransformStandard(
-      trIdx.map((i) => split.XTrainNumeric[i]),
-      valIdx.map((i) => split.XTrainNumeric[i])
+      trIdx.map((i) => evalX[i]),
+      valIdx.map((i) => evalX[i])
     );
 
     const sortedNeighbors: Array<Array<{ dist: number; target: number }>> = [];
     for (let i = 0; i < testScaled.length; i++) {
       const pt = testScaled[i];
-      const dists: Array<{ dist: number; target: number }> = [];
+      const dists: Array<{ dist: number; target: number }> = new Array(trainScaled.length);
       for (let j = 0; j < trainScaled.length; j++) {
-        dists.push({ dist: calcVectorDistance(pt, trainScaled[j], metric), target: yTr[j] });
+        dists[j] = { dist: calcVectorDistance(pt, trainScaled[j], metric), target: yTr[j] };
       }
       dists.sort((a, b) => a.dist - b.dist);
       sortedNeighbors.push(dists);
@@ -1256,6 +1278,153 @@ export function optimizeKnnBestK(
   const best = ranked[0];
   return {
     bestK: best.k,
+    bestCvMean: best.cvMean,
+    bestCvStd: best.cvStd,
+    candidates,
+  };
+}
+
+export function optimizeTreeMaxDepth(
+  algoId: 'c45' | 'cart',
+  split: SupervisedSplitData,
+  params: SupervisedParams,
+  seed: number = 42
+): {
+  bestDepth: number;
+  bestCvMean: number | null;
+  bestCvStd: number | null;
+  candidates: DepthCandidate[];
+} {
+  const fallbackDepth = algoId === 'c45' ? params.c45.maxDepth : params.cart.maxDepth;
+  if (algoId === 'c45' && split.taskType === 'regression') {
+    return { bestDepth: fallbackDepth, bestCvMean: null, bestCvStd: null, candidates: [] };
+  }
+
+  const n = split.yTrain.length;
+  const folds = Math.max(2, Math.min(split.cvFolds, Math.floor(n / 2)));
+  if (n < 6 || folds < 2) {
+    return { bestDepth: fallbackDepth, bestCvMean: null, bestCvStd: null, candidates: [] };
+  }
+
+  // Deterministic row subsample guard for fast UI responsiveness on large datasets
+  const maxCvRows = 450;
+  let evalIndices: number[];
+  if (n > maxCvRows) {
+    const stride = n / maxCvRows;
+    evalIndices = [];
+    for (let s = 0; s < maxCvRows; s++) {
+      evalIndices.push(Math.min(n - 1, Math.floor(s * stride)));
+    }
+  } else {
+    evalIndices = Array.from({ length: n }, (_, i) => i);
+  }
+
+  const evalY = evalIndices.map((idx) => split.yTrain[idx]);
+  const evalXNum = evalIndices.map((idx) => split.XTrainNumeric[idx]);
+  const evalXRaw = evalIndices.map((idx) => split.XTrainRaw[idx]);
+  const nEval = evalY.length;
+  const foldAssign = buildCVFoldAssignments(evalY, split.taskType, folds, seed);
+  const cCount = Math.max(1, split.classLabels.length);
+
+  const foldSplits: Array<{
+    xNumTr: number[][];
+    xNumVal: number[][];
+    xRawTr: Array<Array<string | number>>;
+    xRawVal: Array<Array<string | number>>;
+    yTr: number[];
+    yVal: number[];
+  }> = [];
+
+  for (let f = 0; f < folds; f++) {
+    const xNumTr: number[][] = [];
+    const xNumVal: number[][] = [];
+    const xRawTr: Array<Array<string | number>> = [];
+    const xRawVal: Array<Array<string | number>> = [];
+    const yTr: number[] = [];
+    const yVal: number[] = [];
+    for (let i = 0; i < nEval; i++) {
+      if (foldAssign[i] === f) {
+        xNumVal.push(evalXNum[i]);
+        xRawVal.push(evalXRaw[i]);
+        yVal.push(evalY[i]);
+      } else {
+        xNumTr.push(evalXNum[i]);
+        xRawTr.push(evalXRaw[i]);
+        yTr.push(evalY[i]);
+      }
+    }
+    if (yTr.length > 0 && yVal.length > 0) {
+      foldSplits.push({ xNumTr, xNumVal, xRawTr, xRawVal, yTr, yVal });
+    }
+  }
+
+  const maxCandidate = algoId === 'c45' ? 12 : 14;
+  const candidates: DepthCandidate[] = [];
+
+  for (let depth = 2; depth <= maxCandidate; depth++) {
+    const foldScores: number[] = [];
+    for (const fs of foldSplits) {
+      let preds: number[];
+      if (algoId === 'c45') {
+        const tree = trainC45Tree(
+          fs.xRawTr,
+          fs.yTr,
+          cCount,
+          split.featureNames,
+          split.featureIsNumeric,
+          depth,
+          params.c45.minSamplesSplit,
+          params.c45.minGainRatio
+        );
+        preds = fs.xRawVal.map((row) => predictC45Row(tree.root, row).pred);
+      } else {
+        const tree = trainCARTTree(
+          fs.xNumTr,
+          fs.yTr,
+          split.taskType,
+          cCount,
+          split.featureNames,
+          depth,
+          params.cart.minSamplesSplit,
+          params.cart.minSamplesLeaf
+        );
+        preds = fs.xNumVal.map((row) => predictCARTRow(tree.root, row).pred);
+      }
+
+      if (split.taskType === 'classification') {
+        let ok = 0;
+        for (let i = 0; i < fs.yVal.length; i++) if (preds[i] === fs.yVal[i]) ok += 1;
+        foldScores.push(ok / fs.yVal.length);
+      } else {
+        foldScores.push(computeRegressionMetrics(fs.yVal, preds).r2Score);
+      }
+    }
+
+    if (foldScores.length > 0) {
+      const mean = foldScores.reduce((a, b) => a + b, 0) / foldScores.length;
+      const variance = foldScores.reduce((s, v) => s + (v - mean) ** 2, 0) / foldScores.length;
+      candidates.push({
+        depth,
+        cvMean: Number(mean.toFixed(4)),
+        cvStd: Number(Math.sqrt(variance).toFixed(4)),
+      });
+    }
+  }
+
+  if (candidates.length === 0) {
+    return { bestDepth: fallbackDepth, bestCvMean: null, bestCvStd: null, candidates: [] };
+  }
+
+  // Prefer highest CV score, lowest variance, and shallower depth on ties to prevent overfitting
+  const ranked = [...candidates].sort((a, b) => {
+    if (Math.abs(b.cvMean - a.cvMean) > 1e-5) return b.cvMean - a.cvMean;
+    if (Math.abs(a.cvStd - b.cvStd) > 1e-5) return a.cvStd - b.cvStd;
+    return a.depth - b.depth;
+  });
+
+  const best = ranked[0];
+  return {
+    bestDepth: best.depth,
     bestCvMean: best.cvMean,
     bestCvStd: best.cvStd,
     candidates,
@@ -1406,29 +1575,45 @@ export function executeSupervisedAlgorithm(
       };
     }
 
+    const depthOpt = optimizeTreeMaxDepth('c45', split, params, seed);
+    const useAuto = params.c45.autoDepth;
+    const chosenDepth = useAuto ? depthOpt.bestDepth : params.c45.maxDepth;
+
     const tree = trainC45Tree(
       split.XTrainRaw,
       split.yTrain,
       cCount,
       split.featureNames,
       split.featureIsNumeric,
-      params.c45.maxDepth,
+      chosenDepth,
       params.c45.minSamplesSplit,
       params.c45.minGainRatio
     );
     const out = split.XTestRaw.map((row) => predictC45Row(tree.root, row));
     const preds = out.map((o) => o.pred);
     const probs = out.map((o) => o.probs);
-    const cv = runCrossValidation('c45', split, params, seed);
+    const matchedCand = depthOpt.candidates.find((c) => c.depth === chosenDepth);
+    const cv = matchedCand
+      ? { cvMean: matchedCand.cvMean, cvStd: matchedCand.cvStd }
+      : runCrossValidation(
+          'c45',
+          split,
+          { ...params, c45: { ...params.c45, maxDepth: chosenDepth } },
+          seed
+        );
     const cm = computeClassificationMetrics(split.yTest, preds, probs, split.classLabels);
     const runtimeMs = Math.max(4, Math.round(performance.now() - t0));
 
     return {
       id: 'c45',
-      name: `C4.5 Decision Tree (Gain Ratio)`,
+      name: useAuto
+        ? `C4.5 Decision Tree (Auto Depth=${chosenDepth})`
+        : `C4.5 Decision Tree (Gain Ratio, Depth=${chosenDepth})`,
       shortLabel: 'C4.5',
       taskType: 'classification',
-      paramsSummary: `max_depth=${params.c45.maxDepth}, min_split=${params.c45.minSamplesSplit}, min_gain_ratio=${params.c45.minGainRatio}`,
+      paramsSummary: useAuto
+        ? `auto_depth -> max_depth=${chosenDepth} (${split.cvFolds}-Fold CV), min_split=${params.c45.minSamplesSplit}, min_gain_ratio=${params.c45.minGainRatio}`
+        : `max_depth=${chosenDepth}, min_split=${params.c45.minSamplesSplit}, min_gain_ratio=${params.c45.minGainRatio}`,
       status: 'Completed',
       runtimeMs,
       trainSize: split.trainSize,
@@ -1456,24 +1641,39 @@ export function executeSupervisedAlgorithm(
       featureImportances: split.featureNames
         .map((feature, i) => ({ feature, importance: tree.importances[i] ?? 0 }))
         .sort((a, b) => b.importance - a.importance),
+      selectedMaxDepth: chosenDepth,
+      autoDepthSelected: useAuto,
+      depthSearchResults: depthOpt.candidates,
     };
   }
 
   // CART (Classification Gini / Regression MSE)
+  const depthOpt = optimizeTreeMaxDepth('cart', split, params, seed);
+  const useAuto = params.cart.autoDepth;
+  const chosenDepth = useAuto ? depthOpt.bestDepth : params.cart.maxDepth;
+
   const tree = trainCARTTree(
     split.XTrainNumeric,
     split.yTrain,
     split.taskType,
     cCount,
     split.featureNames,
-    params.cart.maxDepth,
+    chosenDepth,
     params.cart.minSamplesSplit,
     params.cart.minSamplesLeaf
   );
   const out = split.XTestNumeric.map((row) => predictCARTRow(tree.root, row));
   const preds = out.map((o) => o.pred);
   const probs = out.map((o) => o.probs);
-  const cv = runCrossValidation('cart', split, params, seed);
+  const matchedCand = depthOpt.candidates.find((c) => c.depth === chosenDepth);
+  const cv = matchedCand
+    ? { cvMean: matchedCand.cvMean, cvStd: matchedCand.cvStd }
+    : runCrossValidation(
+        'cart',
+        split,
+        { ...params, cart: { ...params.cart, maxDepth: chosenDepth } },
+        seed
+      );
   const runtimeMs = Math.max(4, Math.round(performance.now() - t0));
 
   const featureImportances = split.featureNames
@@ -1484,10 +1684,14 @@ export function executeSupervisedAlgorithm(
     const cm = computeClassificationMetrics(split.yTest, preds, probs, split.classLabels);
     return {
       id: 'cart',
-      name: `CART Classifier (Gini)`,
+      name: useAuto
+        ? `CART Classifier (Auto Depth=${chosenDepth})`
+        : `CART Classifier (Gini, Depth=${chosenDepth})`,
       shortLabel: 'CART',
       taskType: 'classification',
-      paramsSummary: `criterion=gini, max_depth=${params.cart.maxDepth}, min_split=${params.cart.minSamplesSplit}, min_leaf=${params.cart.minSamplesLeaf}`,
+      paramsSummary: useAuto
+        ? `criterion=gini, auto_depth -> max_depth=${chosenDepth} (${split.cvFolds}-Fold CV), min_split=${params.cart.minSamplesSplit}, min_leaf=${params.cart.minSamplesLeaf}`
+        : `criterion=gini, max_depth=${chosenDepth}, min_split=${params.cart.minSamplesSplit}, min_leaf=${params.cart.minSamplesLeaf}`,
       status: 'Completed',
       runtimeMs,
       trainSize: split.trainSize,
@@ -1513,16 +1717,23 @@ export function executeSupervisedAlgorithm(
       leafCount: tree.leaves,
       rootRuleSummary: tree.rootRule,
       featureImportances,
+      selectedMaxDepth: chosenDepth,
+      autoDepthSelected: useAuto,
+      depthSearchResults: depthOpt.candidates,
     };
   }
 
   const reg = computeRegressionMetrics(split.yTest, preds);
   return {
     id: 'cart',
-    name: `CART Regressor (MSE)`,
+    name: useAuto
+      ? `CART Regressor (Auto Depth=${chosenDepth})`
+      : `CART Regressor (MSE, Depth=${chosenDepth})`,
     shortLabel: 'CART',
     taskType: 'regression',
-    paramsSummary: `criterion=squared_error, max_depth=${params.cart.maxDepth}, min_split=${params.cart.minSamplesSplit}, min_leaf=${params.cart.minSamplesLeaf}`,
+    paramsSummary: useAuto
+      ? `criterion=squared_error, auto_depth -> max_depth=${chosenDepth} (${split.cvFolds}-Fold CV), min_split=${params.cart.minSamplesSplit}, min_leaf=${params.cart.minSamplesLeaf}`
+      : `criterion=squared_error, max_depth=${chosenDepth}, min_split=${params.cart.minSamplesSplit}, min_leaf=${params.cart.minSamplesLeaf}`,
     status: 'Completed',
     runtimeMs,
     trainSize: split.trainSize,
@@ -1548,6 +1759,9 @@ export function executeSupervisedAlgorithm(
     leafCount: tree.leaves,
     rootRuleSummary: tree.rootRule,
     featureImportances,
+    selectedMaxDepth: chosenDepth,
+    autoDepthSelected: useAuto,
+    depthSearchResults: depthOpt.candidates,
   };
 }
 
