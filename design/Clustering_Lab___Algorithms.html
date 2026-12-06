@@ -1,0 +1,483 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Algorithms — Clustering Lab</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6f006b41a268de93===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-purple': '#8B5CF6',
+        'cyan-accent': '#22D3EE',
+        'surface-canvas': '#0B1120',
+        'surface-card': '#151E30',
+        'surface-elevated': '#1E293B',
+        'surface-hover': '#26334A',
+        'border-subtle': '#243047',
+        'border-strong': '#334155',
+        'primary': '#8B5CF6',
+        'on-primary': '#090E1A',
+        'primary-container': '#3C0091',
+        'on-primary-container': '#E9DDFF',
+        'secondary': '#22D3EE',
+        'on-secondary': '#0B1120',
+        'secondary-container': '#004E5A',
+        'on-secondary-container': '#A2EEFF',
+        'surface': '#0B1120',
+        'on-surface': '#F1F5F9',
+        'surface-variant': '#151E30',
+        'on-surface-variant': '#94A3B8',
+        'outline': '#64748B',
+        'outline-variant': '#243047',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'error': '#F43F5E',
+        'on-error': '#1E1E1E',
+        'cluster-1': '#8B5CF6',
+        'cluster-2': '#22D3EE',
+        'cluster-3': '#10B981',
+        'cluster-4': '#F59E0B',
+        'cluster-5': '#F472B6',
+        'light-surface': '#F8FAFC',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#FFFFFF',
+        'light-on-surface-variant': '#475569',
+        'light-primary': '#6D3BD7',
+        'light-on-primary': '#FFFFFF',
+        'dark-surface': '#0B1120',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#151E30',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-primary': '#8B5CF6',
+        'dark-on-primary': '#0A0F1D',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen bg-surface text-on-surface flex flex-col lg:flex-row">
+    <!-- Persistent Sidebar -->
+    <aside id="sidebar" class="w-full lg:w-64 shrink-0 bg-surface-card border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col justify-between p-4 gap-6">
+      <div class="flex flex-col gap-6">
+        <div class="flex items-center justify-between px-2 pt-1">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-md bg-primary/15 border border-primary/30 text-secondary flex items-center justify-center shrink-0">
+              <i data-lucide="network" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <span class="block font-headline text-title-md text-on-surface leading-tight" data-design-text-token="title-md">Clustering Lab</span>
+              <span class="block font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Data Mining Studio</span>
+            </div>
+          </div>
+          <button type="button" onclick="toggleMobileNav()" class="lg:hidden p-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated" aria-label="Toggle navigation">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <nav id="sidebar-nav" aria-label="Primary Navigation" class="hidden lg:flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../dataset/Dataset.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Dataset</span>
+          </a>
+          <a href="../algorithms/Algorithms.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-primary/15 border border-primary/30 text-secondary font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Algorithms</span>
+          </a>
+          <a href="../visualizations/Visualizations.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="scatter-chart" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Visualizations</span>
+          </a>
+          <a href="../comparison/Comparison.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="git-compare" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Comparison</span>
+          </a>
+          <a href="../final-report/FinalReport.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Final Report</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-2 p-3.5 rounded-md bg-surface-elevated border border-border-subtle">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">TP N°4 – FD1</span>
+          <span class="inline-block w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        </div>
+        <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">4 ING Software</p>
+        <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Mall_Customers.csv · 1,500</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-16 bg-surface-card border-b border-border-subtle px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-body-sm">
+          <span class="text-on-surface-variant" data-design-text-token="body-sm">Clustering Lab</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant"></i>
+          <span class="text-on-surface font-medium" data-design-text-token="body-sm">Algorithms</span>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="showToast(&#39;3 algorithm runs completed in this session.&#39;)" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-surface-elevated border border-border-subtle text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-hidden="true" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums">3</span>
+          </button>
+          <button type="button" onclick="showToast(&#39;Theme preference updated.&#39;)" aria-label="Switch theme" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-elevated border border-border-subtle text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <i data-lucide="sun" class="w-4 h-4"></i>
+          </button>
+          <div class="flex items-center gap-2.5 pl-2 border-l border-border-subtle">
+            <div class="w-8 h-8 rounded-full bg-primary/20 border border-primary/40 text-on-primary-container flex items-center justify-center font-label text-label-md">
+              <span data-design-text-token="label-md">AK</span>
+            </div>
+            <div class="hidden sm:block">
+              <p class="font-label text-label-md text-on-surface leading-tight" data-design-text-token="label-md">Amine K.</p>
+              <p class="font-label text-label-sm text-on-surface-variant leading-tight" data-design-text-token="label-sm">4 ING Software</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-6 lg:p-8 flex flex-col gap-6 max-w-7xl w-full mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Clustering Algorithms</h1>
+            <p class="text-body-md text-on-surface-variant" data-design-text-token="body-md">Configure hyperparameters and execute partitioning, hierarchical, density, and probabilistic models.</p>
+          </div>
+          <button type="button" onclick="runAllAlgorithms()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-secondary text-on-secondary font-label text-label-lg hover:bg-cyan-accent/90 transition-colors duration-state-change">
+            <i data-lucide="zap" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Run All 5 Algorithms</span>
+          </button>
+        </div>
+
+        <!-- 5 Algorithm Cards -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          <!-- 1. K-Means -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col justify-between gap-5 h-full">
+            <header class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-md bg-primary/15 text-secondary flex items-center justify-center shrink-0">
+                  <i data-lucide="target" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">K-Means</h2>
+                  <p class="text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">Centroid-based partitioning minimizing within-cluster sum of squares.</p>
+                </div>
+              </div>
+              <span id="status-kmeans" class="px-2.5 py-1 rounded-full bg-success/15 text-success font-label text-label-sm shrink-0" data-design-text-token="label-sm">Completed</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-border-subtle pt-4">
+              <label data-component-id="slider-discrete" data-component-type="slider" data-component-variant="discrete" class="flex flex-col gap-1.5">
+                <div class="flex justify-between">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Clusters (k)</span>
+                  <span id="val-kmeans-k" class="font-mono text-mono-md text-secondary tabular-nums" data-design-text-token="mono-md">4</span>
+                </div>
+                <input type="range" min="2" max="10" value="4" step="1" oninput="document.getElementById(&#39;val-kmeans-k&#39;).textContent=this.value" class="w-full accent-primary cursor-pointer">
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Max Iterations</span>
+                <input type="number" value="300" min="50" max="1000" class="rounded bg-surface-canvas border border-border-strong px-3 py-1.5 font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              </label>
+            </div>
+
+            <footer class="flex items-center justify-between gap-3 pt-2 border-t border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Silhouette: 0.718 · 118 ms</span>
+              <button type="button" onclick="runAlgo(&#39;kmeans&#39;, &#39;K-Means&#39;)" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-electric-purple/90 transition-colors duration-state-change">
+                <i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-lg">Run Algorithm</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 2. Hierarchical Clustering -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col justify-between gap-5 h-full">
+            <header class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-md bg-secondary/15 text-secondary flex items-center justify-center shrink-0">
+                  <i data-lucide="git-fork" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Hierarchical Clustering</h2>
+                  <p class="text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">Agglomerative bottom-up merging with linkage tree construction.</p>
+                </div>
+              </div>
+              <span id="status-hier" class="px-2.5 py-1 rounded-full bg-success/15 text-success font-label text-label-sm shrink-0" data-design-text-token="label-sm">Completed</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-border-subtle pt-4">
+              <label data-component-id="slider-discrete" data-component-type="slider" data-component-variant="discrete" class="flex flex-col gap-1.5">
+                <div class="flex justify-between">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Clusters (n)</span>
+                  <span id="val-hier-n" class="font-mono text-mono-md text-secondary tabular-nums" data-design-text-token="mono-md">4</span>
+                </div>
+                <input type="range" min="2" max="10" value="4" step="1" oninput="document.getElementById(&#39;val-hier-n&#39;).textContent=this.value" class="w-full accent-primary cursor-pointer">
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Linkage Criterion</span>
+                <select class="rounded bg-surface-canvas border border-border-strong px-3 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option>Ward</option>
+                  <option>Complete</option>
+                  <option>Average</option>
+                  <option>Single</option>
+                </select>
+              </label>
+            </div>
+
+            <footer class="flex items-center justify-between gap-3 pt-2 border-t border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Silhouette: 0.662 · 312 ms</span>
+              <button type="button" onclick="runAlgo(&#39;hier&#39;, &#39;Hierarchical Clustering&#39;)" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-electric-purple/90 transition-colors duration-state-change">
+                <i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-lg">Run Algorithm</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 3. DBSCAN -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col justify-between gap-5 h-full">
+            <header class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-md bg-success/15 text-success flex items-center justify-center shrink-0">
+                  <i data-lucide="orbit" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">DBSCAN</h2>
+                  <p class="text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">Density-based spatial clustering that detects arbitrary shapes and outliers.</p>
+                </div>
+              </div>
+              <span id="status-dbscan" class="px-2.5 py-1 rounded-full bg-success/15 text-success font-label text-label-sm shrink-0" data-design-text-token="label-sm">Completed</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-border-subtle pt-4">
+              <label data-component-id="slider-continuous" data-component-type="slider" data-component-variant="continuous" class="flex flex-col gap-1.5">
+                <div class="flex justify-between">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Epsilon (eps)</span>
+                  <span id="val-db-eps" class="font-mono text-mono-md text-secondary tabular-nums" data-design-text-token="mono-md">0.45</span>
+                </div>
+                <input type="range" min="0.1" max="2.0" value="0.45" step="0.05" oninput="document.getElementById(&#39;val-db-eps&#39;).textContent=parseFloat(this.value).toFixed(2)" class="w-full accent-primary cursor-pointer">
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Min Samples</span>
+                <input type="number" value="5" min="2" max="50" class="rounded bg-surface-canvas border border-border-strong px-3 py-1.5 font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              </label>
+            </div>
+
+            <footer class="flex items-center justify-between gap-3 pt-2 border-t border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Silhouette: 0.548 · 86 ms</span>
+              <button type="button" onclick="runAlgo(&#39;dbscan&#39;, &#39;DBSCAN&#39;)" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-electric-purple/90 transition-colors duration-state-change">
+                <i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-lg">Run Algorithm</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 4. Mean Shift -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col justify-between gap-5 h-full">
+            <header class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-md bg-warning/15 text-warning flex items-center justify-center shrink-0">
+                  <i data-lucide="radar" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Mean Shift</h2>
+                  <p class="text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">Non-parametric mode-seeking algorithm using kernel density estimation.</p>
+                </div>
+              </div>
+              <span id="status-ms" class="px-2.5 py-1 rounded-full bg-success/15 text-success font-label text-label-sm shrink-0" data-design-text-token="label-sm">Completed</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-border-subtle pt-4">
+              <label data-component-id="slider-continuous" data-component-type="slider" data-component-variant="continuous" class="flex flex-col gap-1.5">
+                <div class="flex justify-between">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Bandwidth</span>
+                  <span id="val-ms-bw" class="font-mono text-mono-md text-secondary tabular-nums" data-design-text-token="mono-md">1.20</span>
+                </div>
+                <input type="range" min="0.5" max="3.0" value="1.2" step="0.1" oninput="document.getElementById(&#39;val-ms-bw&#39;).textContent=parseFloat(this.value).toFixed(2)" class="w-full accent-primary cursor-pointer">
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Bin Seeding</span>
+                <select class="rounded bg-surface-canvas border border-border-strong px-3 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option>Enabled (True)</option>
+                  <option>Disabled (False)</option>
+                </select>
+              </label>
+            </div>
+
+            <footer class="flex items-center justify-between gap-3 pt-2 border-t border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Silhouette: 0.615 · 490 ms</span>
+              <button type="button" onclick="runAlgo(&#39;ms&#39;, &#39;Mean Shift&#39;)" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-electric-purple/90 transition-colors duration-state-change">
+                <i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-lg">Run Algorithm</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 5. Gaussian Mixture Model (GMM) -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="lg:col-span-2 bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col justify-between gap-5">
+            <header class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-md bg-primary/15 text-secondary flex items-center justify-center shrink-0">
+                  <i data-lucide="sigma" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Gaussian Mixture Model (GMM)</h2>
+                  <p class="text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">Probabilistic soft-clustering via Expectation-Maximization with elliptical covariance.</p>
+                </div>
+              </div>
+              <span id="status-gmm" class="px-2.5 py-1 rounded-full bg-success/15 text-success font-label text-label-sm shrink-0" data-design-text-token="label-sm">Completed</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-border-subtle pt-4">
+              <label data-component-id="slider-discrete" data-component-type="slider" data-component-variant="discrete" class="flex flex-col gap-1.5">
+                <div class="flex justify-between">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Components</span>
+                  <span id="val-gmm-n" class="font-mono text-mono-md text-secondary tabular-nums" data-design-text-token="mono-md">4</span>
+                </div>
+                <input type="range" min="2" max="10" value="4" step="1" oninput="document.getElementById(&#39;val-gmm-n&#39;).textContent=this.value" class="w-full accent-primary cursor-pointer">
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Covariance Type</span>
+                <select class="rounded bg-surface-canvas border border-border-strong px-3 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option>Full</option>
+                  <option>Tied</option>
+                  <option>Diag</option>
+                  <option>Spherical</option>
+                </select>
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Init Method</span>
+                <select class="rounded bg-surface-canvas border border-border-strong px-3 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option>k-means</option>
+                  <option>random</option>
+                </select>
+              </label>
+            </div>
+
+            <footer class="flex items-center justify-between gap-3 pt-2 border-t border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Silhouette: 0.694 · BIC: 14,820 · 245 ms</span>
+              <button type="button" onclick="runAlgo(&#39;gmm&#39;, &#39;Gaussian Mixture Model&#39;)" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-electric-purple/90 transition-colors duration-state-change">
+                <i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-lg">Run Algorithm</span>
+              </button>
+            </footer>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-surface-elevated border border-secondary/50 text-on-surface px-4 py-3 rounded-lg shadow-xl flex items-center gap-3">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-secondary"></i>
+    <span id="toast-msg" class="text-body-sm" data-design-text-token="body-sm">Action completed</span>
+  </div>
+
+  <script>
+    function toggleMobileNav() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.classList.toggle('hidden');
+      nav.classList.toggle('flex');
+    }
+    function runAlgo(id, name) {
+      const badge = document.getElementById('status-' + id);
+      badge.textContent = 'Running...';
+      badge.className = 'px-2.5 py-1 rounded-full bg-warning/15 text-warning font-label text-label-sm shrink-0';
+      setTimeout(() => {
+        badge.textContent = 'Completed';
+        badge.className = 'px-2.5 py-1 rounded-full bg-success/15 text-success font-label text-label-sm shrink-0';
+        showToast(name + ' execution finished successfully.');
+      }, 650);
+    }
+    function runAllAlgorithms() {
+      ['kmeans', 'hier', 'dbscan', 'ms', 'gmm'].forEach((id, idx) => {
+        setTimeout(() => runAlgo(id, id.toUpperCase()), idx * 120);
+      });
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+  </script>
+
+
+</body></html>

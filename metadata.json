@@ -1,0 +1,6 @@
+{
+  "name": "Clustering Lab",
+  "description": "Data Mining Studio to analyze, preprocess, run, visualize, and compare clustering algorithms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

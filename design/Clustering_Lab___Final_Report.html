@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Final Report — Clustering Lab</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6f006b41a268de93===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-purple': '#8B5CF6',
+        'cyan-accent': '#22D3EE',
+        'surface-canvas': '#0B1120',
+        'surface-card': '#151E30',
+        'surface-elevated': '#1E293B',
+        'surface-hover': '#26334A',
+        'border-subtle': '#243047',
+        'border-strong': '#334155',
+        'primary': '#8B5CF6',
+        'on-primary': '#090E1A',
+        'primary-container': '#3C0091',
+        'on-primary-container': '#E9DDFF',
+        'secondary': '#22D3EE',
+        'on-secondary': '#0B1120',
+        'secondary-container': '#004E5A',
+        'on-secondary-container': '#A2EEFF',
+        'surface': '#0B1120',
+        'on-surface': '#F1F5F9',
+        'surface-variant': '#151E30',
+        'on-surface-variant': '#94A3B8',
+        'outline': '#64748B',
+        'outline-variant': '#243047',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'error': '#F43F5E',
+        'on-error': '#1E1E1E',
+        'cluster-1': '#8B5CF6',
+        'cluster-2': '#22D3EE',
+        'cluster-3': '#10B981',
+        'cluster-4': '#F59E0B',
+        'cluster-5': '#F472B6',
+        'light-surface': '#F8FAFC',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#FFFFFF',
+        'light-on-surface-variant': '#475569',
+        'light-primary': '#6D3BD7',
+        'light-on-primary': '#FFFFFF',
+        'dark-surface': '#0B1120',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#151E30',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-primary': '#8B5CF6',
+        'dark-on-primary': '#0A0F1D',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen bg-surface text-on-surface flex flex-col lg:flex-row">
+    <!-- Persistent Sidebar -->
+    <aside id="sidebar" class="w-full lg:w-64 shrink-0 bg-surface-card border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col justify-between p-4 gap-6">
+      <div class="flex flex-col gap-6">
+        <div class="flex items-center justify-between px-2 pt-1">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-md bg-primary/15 border border-primary/30 text-secondary flex items-center justify-center shrink-0">
+              <i data-lucide="network" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <span class="block font-headline text-title-md text-on-surface leading-tight" data-design-text-token="title-md">Clustering Lab</span>
+              <span class="block font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Data Mining Studio</span>
+            </div>
+          </div>
+          <button type="button" onclick="toggleMobileNav()" class="lg:hidden p-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated" aria-label="Toggle navigation">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <nav id="sidebar-nav" aria-label="Primary Navigation" class="hidden lg:flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../dataset/Dataset.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Dataset</span>
+          </a>
+          <a href="../algorithms/Algorithms.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Algorithms</span>
+          </a>
+          <a href="../visualizations/Visualizations.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="scatter-chart" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Visualizations</span>
+          </a>
+          <a href="../comparison/Comparison.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="git-compare" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Comparison</span>
+          </a>
+          <a href="../final-report/FinalReport.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-primary/15 border border-primary/30 text-secondary font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Final Report</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated font-label text-label-lg transition-colors duration-state-change">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-2 p-3.5 rounded-md bg-surface-elevated border border-border-subtle">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">TP N°4 – FD1</span>
+          <span class="inline-block w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        </div>
+        <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">4 ING Software</p>
+        <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Mall_Customers.csv · 1,500</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-16 bg-surface-card border-b border-border-subtle px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-body-sm">
+          <span class="text-on-surface-variant" data-design-text-token="body-sm">Clustering Lab</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant"></i>
+          <span class="text-on-surface font-medium" data-design-text-token="body-sm">Final Report</span>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="showToast(&#39;3 algorithm runs completed in this session.&#39;)" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-surface-elevated border border-border-subtle text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-hidden="true" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums">3</span>
+          </button>
+          <button type="button" onclick="showToast(&#39;Theme preference updated.&#39;)" aria-label="Switch theme" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-elevated border border-border-subtle text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <i data-lucide="sun" class="w-4 h-4"></i>
+          </button>
+          <div class="flex items-center gap-2.5 pl-2 border-l border-border-subtle">
+            <div class="w-8 h-8 rounded-full bg-primary/20 border border-primary/40 text-on-primary-container flex items-center justify-center font-label text-label-md">
+              <span data-design-text-token="label-md">AK</span>
+            </div>
+            <div class="hidden sm:block">
+              <p class="font-label text-label-md text-on-surface leading-tight" data-design-text-token="label-md">Amine K.</p>
+              <p class="font-label text-label-sm text-on-surface-variant leading-tight" data-design-text-token="label-sm">4 ING Software</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-6 lg:p-8 flex flex-col gap-6 max-w-6xl w-full mx-auto">
+        <!-- Header & Export Actions -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Final Experiment Report</h1>
+            <p class="text-body-md text-on-surface-variant" data-design-text-token="body-md">Comprehensive academic &amp; quantitative summary for TP N°4 – FD1.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" onclick="showToast(&#39;Exporting metrics table as CSV...&#39;)" class="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-surface-elevated border border-border-strong text-on-surface font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Export CSV</span>
+            </button>
+            <button type="button" onclick="showToast(&#39;Packaging JSON results archive...&#39;)" class="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-surface-elevated border border-border-strong text-on-surface font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">
+              <i data-lucide="package" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">Download Results</span>
+            </button>
+            <button type="button" onclick="showToast(&#39;Compiling TP4_Clustering_Report.pdf...&#39;)" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-secondary text-on-secondary font-label text-label-lg hover:bg-cyan-accent/90 transition-colors duration-state-change">
+              <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Download PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. Project Information & 2. Dataset Description -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <article class="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-3">
+            <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">1. Project Information</h2>
+            <dl class="grid grid-cols-2 gap-y-2.5 text-body-sm">
+              <dt class="text-on-surface-variant">Course Module</dt><dd class="text-on-surface font-medium">TP N°4 – FD1 (Data Mining)</dd>
+              <dt class="text-on-surface-variant">Program</dt><dd class="text-on-surface font-medium">4 ING Software</dd>
+              <dt class="text-on-surface-variant">Author</dt><dd class="text-on-surface font-medium">Amine K.</dd>
+              <dt class="text-on-surface-variant">Studio Version</dt><dd class="font-mono text-mono-sm text-secondary">Clustering Lab v2.4</dd>
+            </dl>
+          </article>
+
+          <article class="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-3">
+            <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">2. Dataset Description</h2>
+            <dl class="grid grid-cols-2 gap-y-2.5 text-body-sm">
+              <dt class="text-on-surface-variant">Source File</dt><dd class="font-mono text-mono-sm text-on-surface">Mall_Customers_Ext.csv</dd>
+              <dt class="text-on-surface-variant">Dimensions</dt><dd class="font-mono text-mono-sm text-on-surface tabular-nums">1,500 rows × 5 features</dd>
+              <dt class="text-on-surface-variant">Selected Features</dt><dd class="text-on-surface">Gender, Age, Income, Score</dd>
+              <dt class="text-on-surface-variant">Missing / Dupes</dt><dd class="font-mono text-mono-sm text-success">14 imputed · 6 removed</dd>
+            </dl>
+          </article>
+        </section>
+
+        <!-- 3. Preprocessing Summary & 4. Algorithms and Parameters -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <article class="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-3">
+            <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">3. Preprocessing Summary</h2>
+            <ul class="flex flex-col gap-2 text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-success shrink-0"></i> Mean imputation applied to 14 missing numeric cells</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-success shrink-0"></i> Z-Score Standardization (μ = 0, σ = 1) across 4 features</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-success shrink-0"></i> Removed 6 exact duplicate rows (1,494 net records)</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-success shrink-0"></i> Excluded identifier column (CustomerID)</li>
+            </ul>
+          </article>
+
+          <article class="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-3">
+            <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">4. Algorithms &amp; Parameters</h2>
+            <ul class="flex flex-col gap-2 font-mono text-mono-sm text-on-surface-variant">
+              <li><span class="text-on-surface">K-Means:</span> k=4, init=k-means++, max_iter=300</li>
+              <li><span class="text-on-surface">Hierarchical:</span> n_clusters=4, linkage=ward</li>
+              <li><span class="text-on-surface">DBSCAN:</span> eps=0.45, min_samples=5</li>
+              <li><span class="text-on-surface">Mean Shift:</span> bandwidth=1.20, bin_seeding=True</li>
+              <li><span class="text-on-surface">GMM:</span> n_components=4, covariance=full</li>
+            </ul>
+          </article>
+        </section>
+
+        <!-- 5. Visualization Results & 6. Comparison Metrics -->
+        <section class="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-4">
+          <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">5. Visualization &amp; Comparison Summary</h2>
+          <p class="text-body-sm text-on-surface-variant max-w-prose" data-design-text-token="body-sm">
+            PCA 2D projection retains 84.6% of total variance and reveals four well-separated customer segments. Both the Elbow curve (inflection at k = 4) and Silhouette profile (average 0.718) confirm K-Means as the optimal partitioning model, followed closely by GMM (0.694).
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
+            <div class="p-3.5 rounded bg-surface-canvas border border-border-subtle">
+              <span class="font-label text-label-sm text-on-surface-variant">Best Silhouette</span>
+              <p class="font-mono text-title-md text-secondary tabular-nums mt-1">0.718 (K-Means)</p>
+            </div>
+            <div class="p-3.5 rounded bg-surface-canvas border border-border-subtle">
+              <span class="font-label text-label-sm text-on-surface-variant">Best Davies-Bouldin</span>
+              <p class="font-mono text-title-md text-secondary tabular-nums mt-1">0.412 (K-Means)</p>
+            </div>
+            <div class="p-3.5 rounded bg-surface-canvas border border-border-subtle">
+              <span class="font-label text-label-sm text-on-surface-variant">Best ARI / NMI</span>
+              <p class="font-mono text-title-md text-secondary tabular-nums mt-1">0.814 / 0.836</p>
+            </div>
+            <div class="p-3.5 rounded bg-surface-canvas border border-border-subtle">
+              <span class="font-label text-label-sm text-on-surface-variant">Fastest Runtime</span>
+              <p class="font-mono text-title-md text-success tabular-nums mt-1">86 ms (DBSCAN)</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Final Analysis & Conclusion -->
+        <section class="bg-surface-card border border-primary/30 rounded-lg p-6 flex flex-col gap-3">
+          <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">6. Final Analysis &amp; Conclusion</h2>
+          <p class="text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            For standardized customer segmentation data with compact spherical distributions, <strong class="text-on-surface">K-Means (k = 4)</strong> achieves the strongest quantitative trade-off between cluster cohesion, separation, and runtime efficiency (118 ms). <strong class="text-on-surface">Gaussian Mixture Model (GMM)</strong> is recommended when soft probabilistic cluster membership is required, while <strong class="text-on-surface">DBSCAN</strong> remains valuable for isolating spatial outliers in unscaled or noisy datasets.
+          </p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-surface-elevated border border-secondary/50 text-on-surface px-4 py-3 rounded-lg shadow-xl flex items-center gap-3">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-secondary"></i>
+    <span id="toast-msg" class="text-body-sm" data-design-text-token="body-sm">Action completed</span>
+  </div>
+
+  <script>
+    function toggleMobileNav() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.classList.toggle('hidden');
+      nav.classList.toggle('flex');
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+  </script>
+
+
+</body></html>

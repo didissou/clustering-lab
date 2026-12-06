@@ -1,0 +1,741 @@
+EmployeeID;ReasonCode;TransportationExpense;DistanceToWork;Age;WorkLoadAvg;BodyMassIndex;AbsenteeismHours;EducationLevel;RiskSegment
+1;23;186;21;31;242;24.9;2;High School;Low_Absence
+2;23;177;19;37;277;23.0;4;Graduate;Low_Absence
+3;23;122;22;33;258;22.3;4;Graduate;Low_Absence
+4;23;136;8;36;242;24.6;3;High School;Low_Absence
+5;23;189;14;36;205;22.5;3;Graduate;Low_Absence
+6;23;129;19;34;251;24.4;2;High School;Low_Absence
+7;23;155;11;33;242;23.2;2;High School;Low_Absence
+8;23;122;17;29;235;20.7;3;High School;Low_Absence
+9;23;164;15;31;218;19.3;5;Graduate;Low_Absence
+10;23;166;17;36;254;21.1;2;High School;Low_Absence
+11;23;139;5;29;229;20.9;2;High School;Low_Absence
+12;23;153;16;40;215;22.4;3;High School;Low_Absence
+13;23;133;11;44;235;24.6;2;High School;Low_Absence
+14;23;136;12;28;214;27.1;2;Graduate;Low_Absence
+15;23;171;16;33;244;24.1;1;High School;Low_Absence
+16;23;132;14;30;235;;2;Graduate;Low_Absence
+17;23;145;20;33;273;21.4;2;High School;Low_Absence
+18;23;172;7;37;253;23.0;0;Graduate;Low_Absence
+19;23;175;17;27;249;22.2;4;High School;Low_Absence
+20;23;180;19;30;232;26.1;2;High School;Low_Absence
+21;23;153;11;36;264;23.0;5;High School;Low_Absence
+22;23;194;16;31;248;22.8;1;Graduate;Low_Absence
+23;23;135;15;27;242;22.4;3;Graduate;Low_Absence
+24;23;123;10;32;263;27.7;3;Graduate;Low_Absence
+25;23;134;15;37;276;25.2;1;High School;Low_Absence
+26;23;154;9;29;259;23.2;2;Graduate;Low_Absence
+27;23;137;18;33;235;25.6;0;High School;Low_Absence
+28;23;177;16;29;276;22.2;4;Graduate;Low_Absence
+29;23;;20;29;266;20.6;3;High School;Low_Absence
+30;23;157;11;37;224;23.5;3;High School;Low_Absence
+31;23;157;19;36;211;23.6;2;High School;Low_Absence
+32;23;176;7;35;255;23.7;4;Graduate;Low_Absence
+33;23;190;14;39;264;25.6;2;High School;Low_Absence
+34;23;118;24;33;246;26.2;4;Graduate;Low_Absence
+35;23;134;12;34;239;23.4;4;High School;Low_Absence
+36;23;144;6;30;255;24.8;3;High School;Low_Absence
+1;23;144;13;34;259;21.2;3;High School;Low_Absence
+2;23;160;18;31;251;25.3;4;High School;Low_Absence
+3;23;153;13;33;228;24.9;3;High School;Low_Absence
+4;23;122;13;30;297;25.7;3;High School;Low_Absence
+5;23;155;10;27;250;23.7;3;High School;Low_Absence
+6;23;167;14;33;226;21.3;1;High School;Low_Absence
+7;23;153;23;33;243;25.4;2;Graduate;Low_Absence
+8;23;189;9;30;247;22.2;3;High School;Low_Absence
+9;23;165;9;38;247;24.2;3;Graduate;Low_Absence
+10;23;146;24;37;247;23.5;4;High School;Low_Absence
+11;23;148;13;31;252;24.9;5;High School;Low_Absence
+12;23;128;7;35;205;23.9;1;High School;Low_Absence
+13;23;118;15;27;242;24.3;3;Graduate;Low_Absence
+14;23;185;9;44;262;19.8;2;High School;Low_Absence
+15;23;165;14;29;230;25.5;0;Graduate;Low_Absence
+16;23;170;14;36;216;20.9;4;High School;Low_Absence
+17;23;168;20;33;216;24.0;2;High School;Low_Absence
+18;23;182;12;28;238;28.0;2;High School;Low_Absence
+19;23;146;19;34;249;24.0;4;Graduate;Low_Absence
+20;23;168;12;36;263;27.2;1;Graduate;Low_Absence
+21;23;184;15;38;227;26.0;1;High School;Low_Absence
+22;23;118;23;29;247;23.1;3;Graduate;Low_Absence
+23;23;192;11;37;236;26.2;5;High School;Low_Absence
+24;23;190;10;32;266;24.4;3;High School;Low_Absence
+25;23;180;20;41;228;19.0;5;High School;Low_Absence
+26;23;184;15;41;220;24.0;4;High School;Low_Absence
+27;23;178;20;32;293;25.8;5;Graduate;Low_Absence
+28;23;147;7;35;229;23.3;3;Graduate;Low_Absence
+29;23;155;16;35;242;22.9;;High School;Low_Absence
+30;23;134;14;29;240;19.1;3;High School;Low_Absence
+31;23;150;11;39;258;23.0;4;High School;Low_Absence
+32;23;167;15;27;263;19.0;2;Graduate;Low_Absence
+33;23;130;10;30;242;24.7;2;High School;Low_Absence
+34;23;161;16;32;253;22.4;1;High School;Low_Absence
+35;23;153;18;31;248;19.7;1;Graduate;Low_Absence
+36;23;140;18;29;267;22.3;2;Graduate;Low_Absence
+1;23;164;18;39;259;22.7;4;High School;Low_Absence
+2;23;150;12;28;239;25.1;2;High School;Low_Absence
+3;23;153;20;32;256;26.9;3;High School;Low_Absence
+4;23;172;16;27;230;21.1;2;High School;Low_Absence
+5;23;165;9;27;234;19.0;3;High School;Low_Absence
+6;23;197;19;30;221;26.7;1;High School;Low_Absence
+7;23;147;12;31;231;29.4;2;High School;Low_Absence
+8;23;171;18;36;241;26.6;2;High School;Low_Absence
+9;23;153;25;32;239;21.8;3;Graduate;Low_Absence
+10;23;151;19;37;219;21.6;1;High School;Low_Absence
+11;23;144;15;27;226;28.2;1;High School;Low_Absence
+12;23;170;16;27;238;21.7;3;High School;Low_Absence
+13;23;150;13;31;252;20.9;1;Graduate;Low_Absence
+14;23;170;11;32;272;27.6;1;Graduate;Low_Absence
+15;23;163;10;30;263;23.2;2;High School;Low_Absence
+16;23;195;24;27;254;23.2;4;High School;Low_Absence
+17;23;161;17;34;216;23.8;0;High School;Low_Absence
+18;23;142;14;29;262;26.3;4;High School;Low_Absence
+19;23;169;15;35;212;23.5;4;High School;Low_Absence
+20;23;150;10;33;223;22.8;2;Graduate;Low_Absence
+21;23;134;19;35;275;;2;Graduate;Low_Absence
+22;23;184;9;30;228;22.5;3;High School;Low_Absence
+23;23;197;12;27;220;23.2;4;Graduate;Low_Absence
+24;23;162;6;41;244;21.7;1;Graduate;Low_Absence
+25;23;154;23;27;286;22.1;2;High School;Low_Absence
+26;23;145;17;27;248;24.5;1;Graduate;Low_Absence
+27;23;123;13;33;227;21.7;1;Graduate;Low_Absence
+28;23;161;15;37;240;24.6;2;High School;Low_Absence
+29;23;169;11;36;267;26.7;1;High School;Low_Absence
+30;23;129;10;28;216;19.2;0;Graduate;Low_Absence
+31;23;136;16;38;248;22.2;2;High School;Low_Absence
+32;23;160;20;33;205;22.3;1;High School;Low_Absence
+33;23;179;5;32;249;24.7;3;High School;Low_Absence
+34;23;156;11;29;227;25.2;3;High School;Low_Absence
+35;23;141;22;29;254;22.3;5;High School;Low_Absence
+36;23;174;9;33;240;25.5;2;High School;Low_Absence
+1;23;141;17;39;254;24.5;3;High School;Low_Absence
+2;23;118;9;27;246;22.7;0;High School;Low_Absence
+3;23;146;12;31;241;23.0;5;Graduate;Low_Absence
+4;23;157;8;31;234;21.2;1;High School;Low_Absence
+5;23;176;13;34;245;23.2;3;Graduate;Low_Absence
+6;23;162;11;28;219;23.5;4;Graduate;Low_Absence
+7;23;170;18;29;236;24.3;2;Graduate;Low_Absence
+8;23;151;7;27;274;25.5;2;High School;Low_Absence
+9;23;146;16;41;229;22.2;3;High School;Low_Absence
+10;23;179;20;29;236;21.4;4;Graduate;Low_Absence
+11;23;167;11;30;241;26.7;2;High School;Low_Absence
+12;23;188;15;27;251;21.1;2;Graduate;Low_Absence
+13;23;145;7;29;267;22.6;2;High School;Low_Absence
+14;23;182;21;37;260;24.3;3;Graduate;Low_Absence
+15;23;160;17;31;264;24.5;4;Graduate;Low_Absence
+16;23;180;15;34;282;23.4;3;High School;Low_Absence
+17;23;190;9;30;233;25.7;3;High School;Low_Absence
+18;23;169;16;33;296;22.8;4;Graduate;Low_Absence
+19;23;158;15;29;273;22.1;4;Graduate;Low_Absence
+20;23;155;12;35;221;24.5;3;High School;Low_Absence
+21;23;122;7;38;260;24.4;4;High School;Low_Absence
+22;23;152;19;36;216;21.2;1;Graduate;Low_Absence
+23;23;152;12;33;238;21.0;3;High School;Low_Absence
+24;23;149;11;28;254;26.8;3;High School;Low_Absence
+25;23;166;14;33;238;22.9;3;Graduate;Low_Absence
+26;23;142;21;28;214;21.0;2;High School;Low_Absence
+27;23;145;10;27;238;26.2;3;Graduate;Low_Absence
+28;23;136;20;27;265;19.0;1;Graduate;Low_Absence
+29;23;147;12;36;213;24.1;2;High School;Low_Absence
+30;23;158;27;34;246;22.1;2;Graduate;Low_Absence
+31;23;118;16;27;253;22.5;3;High School;Low_Absence
+32;23;149;12;27;254;24.5;3;High School;Low_Absence
+33;23;141;11;28;241;20.9;0;High School;Low_Absence
+34;23;;15;27;249;21.7;2;High School;Low_Absence
+35;23;153;12;31;229;21.3;4;High School;Low_Absence
+36;23;148;20;31;237;24.1;3;High School;Low_Absence
+1;23;153;12;29;235;25.5;2;High School;Low_Absence
+2;23;162;6;35;254;27.3;1;High School;Low_Absence
+3;23;158;9;27;205;25.2;4;High School;Low_Absence
+4;23;204;18;34;224;19.0;2;Graduate;Low_Absence
+5;23;124;10;34;255;19.8;1;High School;Low_Absence
+6;23;118;23;38;227;22.7;6;High School;Low_Absence
+7;23;144;15;27;257;23.5;1;High School;Low_Absence
+8;23;177;8;37;232;24.4;4;Graduate;Low_Absence
+9;23;136;20;37;239;26.0;2;High School;Low_Absence
+10;23;150;16;28;258;20.6;2;High School;Low_Absence
+11;23;154;5;29;276;24.5;1;Graduate;Low_Absence
+12;23;175;20;33;271;24.5;3;Graduate;Low_Absence
+13;23;173;8;29;271;27.5;3;Graduate;Low_Absence
+14;23;179;8;36;220;22.0;2;High School;Low_Absence
+15;23;160;10;27;207;19.3;4;High School;Low_Absence
+16;23;144;20;34;243;20.7;1;High School;Low_Absence
+17;23;178;5;29;217;23.6;1;High School;Low_Absence
+18;23;164;5;30;253;22.9;2;Graduate;Low_Absence
+19;23;134;14;27;252;25.5;4;Graduate;Low_Absence
+20;23;138;21;32;251;23.2;3;High School;Low_Absence
+21;23;131;9;27;243;21.1;4;Graduate;Low_Absence
+22;23;158;17;36;251;21.1;3;Graduate;Low_Absence
+23;23;158;17;29;257;24.2;4;High School;Low_Absence
+24;23;196;14;32;242;22.3;1;High School;Low_Absence
+25;23;132;9;38;235;21.4;5;High School;Low_Absence
+26;23;134;18;29;281;24.4;1;High School;Low_Absence
+27;23;149;15;33;235;19.0;2;Graduate;Low_Absence
+28;23;181;12;33;242;21.7;1;High School;Low_Absence
+29;23;146;15;27;235;27.3;2;High School;Low_Absence
+30;23;189;11;34;258;23.0;3;Graduate;Low_Absence
+31;23;163;8;28;236;23.4;4;High School;Low_Absence
+32;23;151;14;28;222;21.6;1;High School;Low_Absence
+33;23;126;10;40;260;26.5;4;Graduate;Low_Absence
+34;23;187;18;27;249;22.2;1;High School;Low_Absence
+35;23;169;18;33;220;24.7;2;High School;Low_Absence
+36;23;189;9;30;225;26.2;2;High School;Low_Absence
+1;23;157;14;27;229;25.3;2;High School;Low_Absence
+2;23;172;11;27;256;22.2;2;Graduate;Low_Absence
+3;23;162;11;34;271;26.1;1;High School;Low_Absence
+4;23;179;14;27;237;24.4;3;High School;Low_Absence
+5;23;135;14;36;261;;3;High School;Low_Absence
+6;23;145;19;28;232;21.0;2;High School;Low_Absence
+7;23;146;19;34;242;24.1;4;High School;Low_Absence
+8;23;161;12;30;205;21.5;3;Graduate;Low_Absence
+9;23;142;13;27;221;24.3;2;High School;Low_Absence
+10;23;151;24;33;245;26.1;3;Graduate;Low_Absence
+11;23;135;11;27;221;20.9;2;High School;Low_Absence
+12;23;118;16;29;252;24.0;1;Graduate;Low_Absence
+13;23;129;15;27;255;21.3;1;High School;Low_Absence
+14;23;145;12;27;240;25.8;5;High School;Low_Absence
+15;23;190;12;27;244;24.0;4;Graduate;Low_Absence
+16;23;151;15;34;280;21.9;4;High School;Low_Absence
+17;23;214;18;28;267;19.4;2;High School;Low_Absence
+18;23;153;20;34;265;21.4;4;High School;Low_Absence
+19;23;134;13;36;230;20.8;4;High School;Low_Absence
+20;23;125;15;29;242;23.9;3;High School;Low_Absence
+21;23;158;17;27;264;24.7;3;High School;Low_Absence
+22;23;150;8;28;244;25.7;4;Graduate;Low_Absence
+23;23;183;16;34;264;26.3;3;Graduate;Low_Absence
+24;23;154;17;37;236;23.1;2;High School;Low_Absence
+25;23;146;11;35;252;27.9;2;Graduate;Low_Absence
+26;23;169;8;33;210;24.8;4;Graduate;Low_Absence
+27;23;152;9;27;249;23.8;4;Graduate;Low_Absence
+28;23;168;23;27;241;24.1;3;High School;Low_Absence
+29;23;150;13;32;221;25.4;3;Graduate;Low_Absence
+30;23;122;8;37;223;21.9;1;High School;Low_Absence
+31;23;181;16;32;274;24.0;1;High School;Low_Absence
+32;23;153;6;30;234;25.2;4;Graduate;Low_Absence
+33;23;166;11;34;229;24.8;4;High School;Low_Absence
+34;23;145;13;38;243;22.8;2;High School;Low_Absence
+35;23;173;20;31;277;21.6;3;Graduate;Low_Absence
+36;23;139;6;27;258;21.4;3;High School;Low_Absence
+1;23;155;18;27;265;23.1;0;High School;Low_Absence
+2;23;155;9;30;232;24.0;4;Graduate;Low_Absence
+3;23;123;12;30;232;23.7;2;Graduate;Low_Absence
+4;23;186;23;29;245;23.7;3;Graduate;Low_Absence
+5;23;118;24;27;228;22.8;1;High School;Low_Absence
+6;23;168;8;28;247;21.3;1;Graduate;Low_Absence
+7;23;184;15;28;241;23.8;3;Graduate;Low_Absence
+8;23;168;14;39;241;22.2;3;High School;Low_Absence
+9;23;119;13;33;245;22.6;5;High School;Low_Absence
+10;23;122;24;30;266;25.2;5;High School;Low_Absence
+11;23;153;19;32;246;22.0;5;High School;Low_Absence
+12;23;198;11;33;220;21.5;0;High School;Low_Absence
+13;23;160;6;36;237;20.7;3;Graduate;Low_Absence
+14;23;161;15;27;205;22.8;2;Graduate;Low_Absence
+15;13;267;26;47;281;27.0;9;High School;Moderate_Medical
+16;13;240;25;43;268;23.7;12;Graduate;Moderate_Medical
+17;13;275;25;43;264;28.3;12;High School;Moderate_Medical
+18;13;240;33;38;309;27.7;9;High School;Moderate_Medical
+19;13;216;19;32;253;26.3;8;High School;Moderate_Medical
+20;13;211;22;49;274;29.1;6;High School;Moderate_Medical
+21;13;255;25;39;306;31.4;9;High School;Moderate_Medical
+22;13;203;26;32;299;30.2;14;High School;Moderate_Medical
+23;13;194;31;41;279;25.0;7;High School;Moderate_Medical
+24;13;233;37;38;303;25.1;7;High School;Moderate_Medical
+25;13;246;39;31;309;26.7;9;Graduate;Moderate_Medical
+26;13;217;26;41;288;27.2;11;High School;Moderate_Medical
+27;13;278;42;43;310;28.4;11;High School;Moderate_Medical
+28;13;255;21;36;240;26.0;11;High School;Moderate_Medical
+29;13;201;34;47;293;23.4;8;High School;Moderate_Medical
+30;13;222;34;27;259;27.0;8;Graduate;Moderate_Medical
+31;13;283;15;40;305;26.0;7;High School;Moderate_Medical
+32;13;209;36;30;281;29.0;6;Graduate;Moderate_Medical
+33;13;224;25;42;313;25.1;11;High School;Moderate_Medical
+34;13;241;26;40;291;26.1;10;Graduate;Moderate_Medical
+35;13;221;24;29;293;24.7;10;High School;Moderate_Medical
+36;13;220;30;46;283;23.8;3;High School;Moderate_Medical
+1;13;250;30;39;283;29.4;6;Graduate;Moderate_Medical
+2;13;197;35;41;287;29.1;11;High School;Moderate_Medical
+3;13;227;33;37;308;30.4;11;Graduate;Moderate_Medical
+4;13;206;16;35;300;30.2;8;Graduate;Moderate_Medical
+5;13;165;34;37;265;24.0;6;High School;Moderate_Medical
+6;13;204;25;35;263;25.1;10;High School;Moderate_Medical
+7;13;210;30;38;297;31.8;8;High School;Moderate_Medical
+8;13;217;35;49;281;29.8;7;Graduate;Moderate_Medical
+9;13;214;30;38;281;25.1;10;High School;Moderate_Medical
+10;13;222;31;38;256;25.5;9;High School;Moderate_Medical
+11;13;238;40;46;257;26.2;6;High School;Moderate_Medical
+12;13;245;21;40;267;26.1;11;High School;Moderate_Medical
+13;13;230;38;38;282;30.1;9;Graduate;Moderate_Medical
+14;13;253;31;36;243;27.2;9;High School;Moderate_Medical
+15;13;222;33;43;205;22.5;9;Graduate;Moderate_Medical
+16;13;;14;46;291;29.6;9;Graduate;Moderate_Medical
+17;13;263;17;39;268;27.2;6;High School;Moderate_Medical
+18;13;192;32;43;283;27.4;5;High School;Moderate_Medical
+19;13;193;30;36;296;26.5;7;High School;Moderate_Medical
+20;13;214;27;36;267;30.9;5;Graduate;Moderate_Medical
+21;13;265;34;37;290;26.8;9;High School;Moderate_Medical
+22;13;243;28;39;254;24.9;7;Graduate;Moderate_Medical
+23;13;242;31;30;244;30.6;8;Graduate;Moderate_Medical
+24;13;208;19;39;267;27.8;15;High School;Moderate_Medical
+25;13;237;15;35;283;26.1;6;Graduate;Moderate_Medical
+26;13;261;23;34;285;26.4;7;Graduate;Moderate_Medical
+27;13;209;37;37;319;29.8;6;Graduate;Moderate_Medical
+28;13;248;33;38;299;30.7;8;High School;Moderate_Medical
+29;13;237;29;43;248;27.3;12;High School;Moderate_Medical
+30;13;208;26;32;274;23.6;7;Graduate;Moderate_Medical
+31;13;226;25;36;277;27.7;7;High School;Moderate_Medical
+32;13;245;36;43;295;29.0;5;High School;Moderate_Medical
+33;13;229;23;33;300;32.4;10;Graduate;Moderate_Medical
+34;13;176;29;46;297;30.1;9;High School;Moderate_Medical
+35;13;212;31;36;238;26.9;9;Graduate;Moderate_Medical
+36;13;213;44;40;276;26.5;5;Graduate;Moderate_Medical
+1;13;214;27;36;268;27.0;6;Graduate;Moderate_Medical
+2;13;218;23;31;286;28.2;7;Graduate;Moderate_Medical
+3;13;214;32;48;344;24.7;9;Graduate;Moderate_Medical
+4;13;260;28;32;305;23.2;10;High School;Moderate_Medical
+5;13;217;26;39;228;26.8;14;High School;Moderate_Medical
+6;13;199;35;45;275;19.0;7;Graduate;Moderate_Medical
+7;13;229;33;39;274;28.7;5;Graduate;Moderate_Medical
+8;13;201;25;41;272;29.4;9;Graduate;Moderate_Medical
+9;13;210;35;39;318;29.2;9;High School;Moderate_Medical
+10;13;231;17;39;265;28.8;5;High School;Moderate_Medical
+11;13;266;23;35;312;26.1;8;Graduate;Moderate_Medical
+12;13;238;22;40;257;30.5;4;Graduate;Moderate_Medical
+13;13;213;20;47;281;25.4;9;Graduate;Moderate_Medical
+14;13;220;27;34;278;31.0;9;High School;Moderate_Medical
+15;13;200;31;34;278;26.4;10;Graduate;Moderate_Medical
+16;13;267;33;43;285;29.6;9;High School;Moderate_Medical
+17;13;245;31;33;269;26.0;7;High School;Moderate_Medical
+18;13;233;23;46;295;;13;Graduate;Moderate_Medical
+19;13;221;22;35;294;26.5;8;Graduate;Moderate_Medical
+20;13;274;27;43;277;27.5;9;High School;Moderate_Medical
+21;13;243;34;38;235;27.7;9;High School;Moderate_Medical
+22;13;286;22;38;275;26.6;7;High School;Moderate_Medical
+23;13;254;29;35;274;25.0;8;High School;Moderate_Medical
+24;13;233;24;38;274;23.7;6;Graduate;Moderate_Medical
+25;13;246;33;40;248;30.6;9;Graduate;Moderate_Medical
+26;13;218;32;42;252;27.3;8;High School;Moderate_Medical
+27;13;223;24;28;319;28.8;9;High School;Moderate_Medical
+28;13;217;27;32;278;27.5;8;Graduate;Moderate_Medical
+29;13;210;27;36;286;25.6;10;High School;Moderate_Medical
+30;13;242;47;29;278;23.2;4;High School;Moderate_Medical
+31;13;238;26;34;272;30.2;12;High School;Moderate_Medical
+32;13;258;32;45;271;25.7;7;Graduate;Moderate_Medical
+33;13;278;43;42;267;25.3;8;Graduate;Moderate_Medical
+34;13;186;25;41;264;26.1;5;Graduate;Moderate_Medical
+35;13;311;27;45;318;29.0;7;High School;Moderate_Medical
+36;13;248;27;34;319;26.4;4;High School;Moderate_Medical
+1;13;210;32;27;296;31.8;5;Graduate;Moderate_Medical
+2;13;237;25;41;312;25.4;7;High School;Moderate_Medical
+3;13;237;33;36;259;25.9;5;High School;Moderate_Medical
+4;13;200;21;31;309;25.6;8;Graduate;Moderate_Medical
+5;13;282;30;42;280;23.3;10;High School;Moderate_Medical
+6;13;236;25;51;250;29.0;6;Graduate;Moderate_Medical
+7;13;215;29;37;282;26.8;6;Graduate;Moderate_Medical
+8;13;200;21;33;263;30.2;5;High School;Moderate_Medical
+9;13;185;32;54;297;24.4;8;High School;Moderate_Medical
+10;13;203;25;37;273;26.3;;Graduate;Moderate_Medical
+11;13;250;21;32;292;30.0;9;Graduate;Moderate_Medical
+12;13;250;21;38;267;28.1;2;High School;Moderate_Medical
+13;13;254;33;35;282;23.5;6;Graduate;Moderate_Medical
+14;13;215;29;34;233;28.2;4;Graduate;Moderate_Medical
+15;13;258;33;34;298;23.6;11;High School;Moderate_Medical
+16;13;261;26;32;304;29.9;6;High School;Moderate_Medical
+17;13;268;39;41;309;25.0;9;High School;Moderate_Medical
+18;13;198;31;40;286;28.1;11;Graduate;Moderate_Medical
+19;13;182;32;37;277;28.4;7;High School;Moderate_Medical
+20;13;207;29;44;292;27.1;11;High School;Moderate_Medical
+21;13;186;23;41;282;26.6;7;High School;Moderate_Medical
+22;13;208;16;35;325;29.6;9;Graduate;Moderate_Medical
+23;13;217;20;36;250;27.4;7;High School;Moderate_Medical
+24;13;178;20;42;288;25.3;10;Graduate;Moderate_Medical
+25;13;203;32;37;289;26.3;6;High School;Moderate_Medical
+26;13;192;26;36;271;26.5;5;High School;Moderate_Medical
+27;13;192;29;51;252;26.2;11;Graduate;Moderate_Medical
+28;13;145;24;36;287;24.1;7;High School;Moderate_Medical
+29;13;217;28;32;256;27.1;8;Graduate;Moderate_Medical
+30;13;225;26;43;246;29.7;8;Graduate;Moderate_Medical
+31;13;198;24;41;279;26.1;12;Graduate;Moderate_Medical
+32;13;210;28;46;279;24.7;11;High School;Moderate_Medical
+33;13;252;29;36;295;24.3;3;High School;Moderate_Medical
+34;13;215;22;31;245;24.7;8;High School;Moderate_Medical
+35;13;195;34;40;262;26.6;6;High School;Moderate_Medical
+36;13;246;38;41;234;22.8;13;Graduate;Moderate_Medical
+1;13;314;32;31;248;24.7;7;High School;Moderate_Medical
+2;13;266;19;37;260;29.6;8;High School;Moderate_Medical
+3;13;237;36;41;273;26.6;9;High School;Moderate_Medical
+4;13;246;13;37;280;24.0;8;Graduate;Moderate_Medical
+5;13;275;23;29;272;30.3;12;High School;Moderate_Medical
+6;13;274;24;43;304;23.0;9;High School;Moderate_Medical
+7;13;300;28;35;251;29.5;9;Graduate;Moderate_Medical
+8;13;194;27;35;305;24.9;13;Graduate;Moderate_Medical
+9;13;243;33;36;300;28.1;9;Graduate;Moderate_Medical
+10;13;274;29;35;277;25.7;10;Graduate;Moderate_Medical
+11;13;229;23;38;286;25.2;7;High School;Moderate_Medical
+12;13;257;34;37;269;29.6;9;Graduate;Moderate_Medical
+13;13;204;23;42;249;25.3;7;High School;Moderate_Medical
+14;13;225;18;27;266;27.1;5;Graduate;Moderate_Medical
+15;13;259;13;33;283;25.4;5;High School;Moderate_Medical
+16;13;237;33;42;255;29.2;7;High School;Moderate_Medical
+17;13;210;17;42;262;29.9;9;High School;Moderate_Medical
+18;13;218;29;39;248;27.8;9;High School;Moderate_Medical
+19;13;242;22;33;247;24.4;8;High School;Moderate_Medical
+20;13;209;22;43;274;24.4;12;High School;Moderate_Medical
+21;13;241;21;39;251;27.3;12;Graduate;Moderate_Medical
+22;13;268;24;31;280;23.8;9;High School;Moderate_Medical
+23;13;266;44;40;282;28.7;4;High School;Moderate_Medical
+24;13;194;28;46;300;31.3;5;High School;Moderate_Medical
+25;13;251;28;42;300;24.4;10;Graduate;Moderate_Medical
+26;13;225;22;28;257;24.9;13;High School;Moderate_Medical
+27;13;261;27;39;279;29.6;8;Graduate;Moderate_Medical
+28;13;228;34;36;276;25.6;4;High School;Moderate_Medical
+29;13;271;17;39;312;25.2;9;High School;Moderate_Medical
+30;13;209;34;35;257;28.0;10;High School;Moderate_Medical
+31;13;244;25;45;277;27.7;9;Graduate;Moderate_Medical
+32;13;229;20;27;304;30.2;10;High School;Moderate_Medical
+33;13;187;31;34;264;28.3;11;High School;Moderate_Medical
+34;13;210;30;41;306;22.6;6;Graduate;Moderate_Medical
+35;13;206;28;33;272;30.3;8;High School;Moderate_Medical
+36;13;259;33;37;267;26.1;1;High School;Moderate_Medical
+1;13;241;20;47;300;29.5;9;High School;Moderate_Medical
+2;13;246;27;32;249;26.7;9;Graduate;Moderate_Medical
+3;13;241;20;32;276;26.7;6;High School;Moderate_Medical
+4;13;242;22;49;289;27.0;4;High School;Moderate_Medical
+5;13;264;31;39;284;31.7;8;High School;Moderate_Medical
+6;13;232;31;28;276;26.8;9;Graduate;Moderate_Medical
+7;13;238;27;40;287;25.8;7;High School;Moderate_Medical
+8;13;243;23;36;254;28.6;3;Graduate;Moderate_Medical
+9;13;249;30;41;273;19.0;8;High School;Moderate_Medical
+10;13;237;36;36;266;26.8;6;High School;Moderate_Medical
+11;13;235;25;40;297;25.6;12;High School;Moderate_Medical
+12;13;208;27;36;254;30.2;12;Graduate;Moderate_Medical
+13;13;262;25;32;227;26.7;7;High School;Moderate_Medical
+14;13;189;15;28;298;28.5;6;Graduate;Moderate_Medical
+15;13;268;34;31;302;27.0;4;High School;Moderate_Medical
+16;13;244;34;37;265;23.3;7;High School;Moderate_Medical
+17;13;248;28;42;293;27.4;10;Graduate;Moderate_Medical
+18;13;247;28;45;266;30.3;3;High School;Moderate_Medical
+19;13;231;25;40;269;23.9;4;High School;Moderate_Medical
+20;13;293;25;37;262;21.0;9;High School;Moderate_Medical
+21;13;255;25;28;299;27.3;6;Graduate;Moderate_Medical
+22;13;278;33;35;291;33.0;10;Graduate;Moderate_Medical
+23;13;205;31;44;265;28.3;11;Graduate;Moderate_Medical
+24;13;;23;31;240;26.7;7;Graduate;Moderate_Medical
+25;13;216;26;28;294;29.2;11;High School;Moderate_Medical
+26;13;224;23;35;233;24.2;7;High School;Moderate_Medical
+27;13;205;28;43;246;27.7;5;Graduate;Moderate_Medical
+28;13;285;24;32;281;29.3;7;High School;Moderate_Medical
+29;13;203;34;40;276;20.5;7;Graduate;Moderate_Medical
+30;13;189;31;36;267;29.5;9;Graduate;Moderate_Medical
+31;13;215;14;35;263;30.2;10;High School;Moderate_Medical
+32;13;247;32;37;249;26.1;8;High School;Moderate_Medical
+33;13;223;36;41;257;27.7;8;Graduate;Moderate_Medical
+34;13;237;26;45;305;25.6;6;High School;Moderate_Medical
+35;13;246;25;28;254;28.4;8;High School;Moderate_Medical
+36;13;173;31;45;288;28.1;9;Graduate;Moderate_Medical
+1;13;217;40;35;282;23.0;6;Graduate;Moderate_Medical
+2;13;185;28;40;317;22.8;10;High School;Moderate_Medical
+3;13;224;22;44;274;30.2;11;High School;Moderate_Medical
+4;13;238;19;37;288;28.7;10;High School;Moderate_Medical
+5;13;207;26;39;275;31.1;11;High School;Moderate_Medical
+6;13;236;27;37;278;27.5;9;High School;Moderate_Medical
+7;13;257;23;41;243;26.4;6;High School;Moderate_Medical
+8;13;206;27;44;267;28.6;8;High School;Moderate_Medical
+9;13;272;25;39;258;28.9;8;Graduate;Moderate_Medical
+10;13;223;27;33;306;25.2;8;High School;Moderate_Medical
+11;13;223;23;41;315;24.3;2;High School;Moderate_Medical
+12;13;254;37;45;286;26.4;11;Graduate;Moderate_Medical
+13;13;251;17;46;288;28.4;7;High School;Moderate_Medical
+14;13;221;28;44;256;25.1;7;Graduate;Moderate_Medical
+15;13;224;22;39;259;30.5;10;High School;Moderate_Medical
+16;13;221;31;32;283;28.1;7;High School;Moderate_Medical
+17;13;208;30;43;305;22.2;3;Graduate;Moderate_Medical
+18;13;265;36;41;282;28.7;6;Graduate;Moderate_Medical
+19;13;203;40;31;254;24.7;5;Graduate;Moderate_Medical
+20;13;289;25;46;300;19.0;9;High School;Moderate_Medical
+21;13;247;23;37;242;27.0;10;High School;Moderate_Medical
+22;13;264;22;42;301;34.3;8;Graduate;Moderate_Medical
+23;13;188;30;44;284;22.4;9;High School;Moderate_Medical
+24;13;215;30;37;277;26.3;2;Graduate;Moderate_Medical
+25;13;224;38;43;292;25.6;12;High School;Moderate_Medical
+26;13;235;26;30;289;28.9;6;High School;Moderate_Medical
+27;13;214;34;31;246;32.0;10;Graduate;Moderate_Medical
+28;13;264;30;37;331;22.5;7;High School;Moderate_Medical
+29;27;388;52;45;306;34.2;14;High School;High_Commute
+30;27;353;49;41;298;31.8;22;Graduate;High_Commute
+31;27;325;39;49;313;32.6;20;High School;High_Commute
+32;27;259;34;47;357;30.6;21;Graduate;High_Commute
+33;27;319;38;50;324;26.8;17;Graduate;High_Commute
+34;27;318;32;41;311;26.6;11;High School;High_Commute
+35;27;357;26;56;337;29.1;17;High School;High_Commute
+36;27;311;52;48;328;29.1;12;High School;High_Commute
+1;27;285;43;41;378;28.8;16;Graduate;High_Commute
+2;27;287;48;44;324;31.6;14;High School;High_Commute
+3;27;310;37;41;346;28.5;22;High School;High_Commute
+4;27;349;37;44;328;30.6;14;Graduate;High_Commute
+5;27;245;46;45;307;28.3;20;Graduate;High_Commute
+6;27;375;38;42;378;32.5;11;High School;High_Commute
+7;27;343;49;50;321;31.7;19;Graduate;High_Commute
+8;27;322;43;43;337;27.8;21;Graduate;High_Commute
+9;27;307;52;40;332;32.1;20;Graduate;High_Commute
+10;27;382;44;50;311;29.3;12;Graduate;High_Commute
+11;27;388;36;42;308;24.6;13;High School;High_Commute
+12;27;311;32;47;307;27.9;15;High School;High_Commute
+13;27;349;37;47;320;27.9;12;Graduate;High_Commute
+14;27;354;41;52;320;26.3;19;Graduate;High_Commute
+15;27;309;44;42;347;35.9;13;High School;High_Commute
+16;27;368;52;41;333;29.6;21;High School;High_Commute
+17;27;340;42;44;287;35.2;16;Graduate;High_Commute
+18;27;359;24;35;340;32.6;21;Graduate;High_Commute
+19;27;340;52;56;259;36.7;21;High School;High_Commute
+20;27;358;48;50;301;26.1;14;High School;High_Commute
+21;27;343;48;40;337;35.3;19;High School;High_Commute
+22;27;316;52;44;316;32.4;17;High School;High_Commute
+23;27;348;36;38;270;27.4;19;High School;High_Commute
+24;27;331;48;42;378;34.4;20;High School;High_Commute
+25;27;271;38;41;294;29.7;14;High School;High_Commute
+26;27;275;37;46;323;27.8;25;Graduate;High_Commute
+27;27;343;49;34;343;28.8;19;High School;High_Commute
+28;27;365;40;45;299;34.1;21;High School;High_Commute
+29;27;372;33;43;295;28.5;10;Graduate;High_Commute
+30;27;278;37;52;318;27.9;20;Graduate;High_Commute
+31;27;343;42;47;330;32.5;25;High School;High_Commute
+32;27;349;35;38;308;30.3;14;High School;High_Commute
+33;27;382;51;51;301;29.2;20;High School;High_Commute
+34;27;363;37;45;291;30.0;15;High School;High_Commute
+35;27;341;52;47;330;31.2;18;Graduate;High_Commute
+36;27;310;31;53;336;30.2;15;Graduate;High_Commute
+1;27;340;35;48;320;30.2;18;High School;High_Commute
+2;27;332;30;48;307;31.7;15;High School;High_Commute
+3;27;382;52;58;292;29.2;19;High School;High_Commute
+4;27;327;38;43;310;29.8;16;Graduate;High_Commute
+5;27;339;50;51;296;31.5;16;Graduate;High_Commute
+6;27;280;44;40;341;23.7;21;Graduate;High_Commute
+7;27;311;50;46;333;36.3;25;Graduate;High_Commute
+8;27;343;47;46;275;29.4;16;Graduate;High_Commute
+9;27;350;48;41;302;;16;High School;High_Commute
+10;27;314;52;46;324;31.9;12;High School;High_Commute
+11;27;380;52;42;316;26.4;19;Graduate;High_Commute
+12;27;350;50;43;309;37.1;11;Graduate;High_Commute
+13;27;359;43;31;270;34.0;22;High School;High_Commute
+14;27;321;52;41;305;31.2;10;High School;High_Commute
+15;27;287;46;40;332;29.3;24;Graduate;High_Commute
+16;27;330;52;43;305;30.9;17;Graduate;High_Commute
+17;27;293;25;39;341;32.4;22;Graduate;High_Commute
+18;27;377;50;46;269;31.4;23;High School;High_Commute
+19;27;328;51;49;290;30.9;16;High School;High_Commute
+20;27;357;40;43;338;29.5;17;High School;High_Commute
+21;27;347;39;43;286;33.1;22;High School;High_Commute
+22;27;367;52;41;282;27.3;14;High School;High_Commute
+23;27;298;44;30;317;28.3;14;High School;High_Commute
+24;27;327;46;55;329;27.5;23;Graduate;High_Commute
+25;27;353;39;49;329;28.6;20;High School;High_Commute
+26;27;331;52;35;284;32.4;18;Graduate;High_Commute
+27;27;358;45;34;328;24.7;12;Graduate;High_Commute
+28;27;316;34;50;313;27.4;20;High School;High_Commute
+29;27;369;51;42;341;30.4;12;High School;High_Commute
+30;27;308;50;34;316;31.4;8;High School;High_Commute
+31;27;328;46;51;314;30.9;24;Graduate;High_Commute
+32;27;338;41;44;323;31.2;12;Graduate;High_Commute
+33;27;343;33;42;359;27.0;19;Graduate;High_Commute
+34;27;293;50;36;328;30.4;17;High School;High_Commute
+35;27;357;36;48;378;30.0;11;High School;High_Commute
+36;27;287;42;46;287;26.6;14;High School;High_Commute
+1;27;318;47;50;347;29.3;21;Graduate;High_Commute
+2;27;336;41;47;341;32.0;11;Graduate;High_Commute
+3;27;304;39;48;326;30.3;25;High School;High_Commute
+4;27;298;41;44;309;31.0;19;Graduate;High_Commute
+5;27;345;33;50;360;33.3;15;Graduate;High_Commute
+6;27;339;41;36;284;32.5;14;High School;High_Commute
+7;27;322;41;53;300;31.1;18;High School;High_Commute
+8;27;365;40;51;259;32.1;15;High School;High_Commute
+9;27;331;48;47;293;27.8;14;High School;High_Commute
+10;27;333;52;47;328;33.2;16;Graduate;High_Commute
+11;27;299;39;36;360;29.0;21;High School;High_Commute
+12;27;388;40;50;305;29.1;8;Graduate;High_Commute
+13;27;373;42;49;283;34.2;14;High School;High_Commute
+14;27;333;52;40;376;26.9;23;Graduate;High_Commute
+15;27;372;32;36;352;24.1;24;Graduate;High_Commute
+16;27;380;52;45;333;35.0;10;High School;High_Commute
+17;27;370;35;44;319;33.7;10;High School;High_Commute
+18;27;298;45;50;280;33.9;11;High School;High_Commute
+19;27;318;35;41;343;32.0;10;High School;High_Commute
+20;27;340;44;40;287;30.6;14;High School;High_Commute
+21;27;311;39;48;323;22.8;15;High School;High_Commute
+22;27;335;29;41;273;28.9;21;High School;High_Commute
+23;27;327;52;50;274;31.1;21;Graduate;High_Commute
+24;27;385;31;48;303;36.2;13;High School;High_Commute
+25;27;281;32;49;312;29.7;14;High School;High_Commute
+26;27;308;47;49;328;31.5;16;High School;High_Commute
+27;27;264;51;37;326;33.5;21;Graduate;High_Commute
+28;27;366;33;43;344;34.0;23;High School;High_Commute
+29;27;356;44;42;291;28.9;18;Graduate;High_Commute
+30;27;327;52;49;301;29.0;12;Graduate;High_Commute
+31;27;349;49;42;278;29.2;10;High School;High_Commute
+32;27;329;48;50;323;30.8;26;High School;High_Commute
+33;27;388;36;38;290;32.3;17;High School;High_Commute
+34;27;320;52;35;364;26.8;14;Graduate;High_Commute
+35;27;256;44;47;305;28.8;22;Graduate;High_Commute
+36;27;337;46;53;353;32.6;10;High School;High_Commute
+1;27;317;52;38;286;30.0;20;High School;High_Commute
+2;27;289;52;45;300;32.7;11;High School;High_Commute
+3;27;347;45;45;322;29.9;24;High School;High_Commute
+4;27;388;43;50;321;29.4;11;High School;High_Commute
+5;27;366;31;47;323;31.4;14;Graduate;High_Commute
+6;27;304;44;51;293;23.7;10;High School;High_Commute
+7;27;300;40;53;336;27.6;8;Graduate;High_Commute
+8;27;310;33;39;336;35.3;14;Graduate;High_Commute
+9;27;383;51;42;291;33.8;15;Graduate;High_Commute
+10;27;376;42;50;308;29.7;9;High School;High_Commute
+11;27;310;42;53;326;29.8;18;Graduate;High_Commute
+12;27;360;42;42;325;35.7;15;Graduate;High_Commute
+13;27;;40;46;294;30.3;10;Graduate;High_Commute
+14;27;296;44;47;294;29.6;14;High School;High_Commute
+15;27;349;36;34;319;26.6;17;High School;High_Commute
+16;27;332;29;41;297;29.5;17;Graduate;High_Commute
+17;27;308;45;44;301;26.3;17;High School;High_Commute
+18;27;321;52;50;299;31.1;18;High School;High_Commute
+19;27;351;36;45;323;31.0;17;Graduate;High_Commute
+20;27;317;46;41;286;30.2;20;Graduate;High_Commute
+21;27;314;44;43;301;31.4;21;Graduate;High_Commute
+22;27;349;39;40;300;28.3;11;Graduate;High_Commute
+23;27;388;41;46;330;30.1;10;High School;High_Commute
+24;27;361;50;48;315;31.7;21;High School;High_Commute
+25;27;386;29;40;297;24.6;8;High School;High_Commute
+26;27;307;33;41;329;30.5;17;Graduate;High_Commute
+27;27;388;46;47;301;27.8;11;High School;High_Commute
+28;27;290;34;47;336;27.1;18;Graduate;High_Commute
+29;27;339;48;41;251;24.7;18;High School;High_Commute
+30;27;343;52;46;308;34.1;17;High School;High_Commute
+31;27;388;42;44;280;28.0;15;High School;High_Commute
+32;27;287;45;39;290;31.5;12;High School;High_Commute
+33;27;297;43;44;324;32.5;14;High School;High_Commute
+34;27;254;45;40;348;32.5;17;Graduate;High_Commute
+35;19;205;26;43;303;24.7;45;High School;Extended_Leave
+36;19;208;19;39;290;30.8;32;High School;Extended_Leave
+1;19;211;11;44;223;25.0;32;High School;Extended_Leave
+2;19;208;19;43;286;28.4;41;High School;Extended_Leave
+3;19;209;26;42;261;28.1;31;Graduate;Extended_Leave
+4;19;240;11;43;261;23.4;40;Graduate;Extended_Leave
+5;19;218;27;39;276;31.1;40;Graduate;Extended_Leave
+6;19;237;29;34;257;24.9;19;High School;Extended_Leave
+7;19;169;25;43;266;23.2;;High School;Extended_Leave
+8;19;218;20;46;277;30.0;24;Graduate;Extended_Leave
+9;19;208;28;33;259;29.2;42;Graduate;Extended_Leave
+10;19;246;31;36;268;26.6;30;High School;Extended_Leave
+11;19;199;28;45;270;26.5;29;High School;Extended_Leave
+12;19;239;30;38;267;27.2;29;High School;Extended_Leave
+13;19;168;25;42;242;27.7;37;Graduate;Extended_Leave
+14;19;236;8;45;269;27.8;35;Graduate;Extended_Leave
+15;19;217;13;34;226;29.6;40;High School;Extended_Leave
+16;19;199;16;40;279;25.1;27;Graduate;Extended_Leave
+17;19;212;9;45;261;21.1;33;High School;Extended_Leave
+18;19;199;23;33;250;24.3;27;High School;Extended_Leave
+19;19;220;16;42;276;28.5;38;High School;Extended_Leave
+20;19;214;19;45;259;28.9;41;High School;Extended_Leave
+21;19;216;18;49;266;24.9;33;High School;Extended_Leave
+22;19;204;5;42;264;24.0;44;High School;Extended_Leave
+23;19;250;25;44;272;26.2;28;High School;Extended_Leave
+24;19;241;5;32;243;24.3;29;High School;Extended_Leave
+25;19;203;26;43;229;24.6;26;High School;Extended_Leave
+26;19;215;27;33;242;25.7;39;High School;Extended_Leave
+27;19;220;20;50;276;23.8;37;High School;Extended_Leave
+28;19;182;21;36;258;26.2;45;High School;Extended_Leave
+29;19;161;27;28;264;27.0;32;Graduate;Extended_Leave
+30;19;212;19;38;222;27.6;40;High School;Extended_Leave
+31;19;214;8;33;296;24.4;31;Graduate;Extended_Leave
+32;19;209;21;44;276;28.4;36;High School;Extended_Leave
+33;19;219;19;40;257;30.4;26;Graduate;Extended_Leave
+34;19;227;16;44;273;28.1;30;High School;Extended_Leave
+35;19;166;17;42;238;25.8;26;High School;Extended_Leave
+36;19;187;22;36;267;27.8;31;High School;Extended_Leave
+1;19;202;17;42;280;20.6;31;High School;Extended_Leave
+2;19;212;13;46;237;22.6;30;High School;Extended_Leave
+3;19;203;21;38;255;24.1;29;Graduate;Extended_Leave
+4;19;200;20;31;266;30.5;48;Graduate;Extended_Leave
+5;19;259;23;41;291;28.4;31;High School;Extended_Leave
+6;19;195;18;50;271;28.9;37;High School;Extended_Leave
+7;19;229;18;41;270;27.6;39;Graduate;Extended_Leave
+8;19;215;25;39;279;28.0;45;Graduate;Extended_Leave
+9;19;224;22;38;271;24.6;39;High School;Extended_Leave
+10;19;221;19;43;292;24.0;32;High School;Extended_Leave
+11;19;206;24;46;268;24.1;41;High School;Extended_Leave
+12;19;220;34;40;311;25.6;31;High School;Extended_Leave
+13;19;220;17;39;265;25.3;32;High School;Extended_Leave
+14;19;164;34;42;236;21.7;44;High School;Extended_Leave
+15;19;243;22;43;245;26.5;36;High School;Extended_Leave
+16;19;181;23;44;243;24.4;45;High School;Extended_Leave
+17;19;207;22;41;234;25.6;43;Graduate;Extended_Leave
+18;19;235;28;40;281;21.8;24;Graduate;Extended_Leave
+19;19;206;17;40;293;24.7;38;High School;Extended_Leave
+20;19;200;28;40;258;25.2;26;Graduate;Extended_Leave
+21;19;162;24;39;242;29.4;29;High School;Extended_Leave
+22;19;172;19;40;254;30.8;39;High School;Extended_Leave
+23;19;204;17;44;225;25.5;40;High School;Extended_Leave
+24;19;214;21;30;271;24.8;38;Graduate;Extended_Leave
+25;19;204;35;40;267;24.9;32;High School;Extended_Leave
+26;19;218;29;38;272;29.5;29;Graduate;Extended_Leave
+27;19;230;32;33;285;23.9;32;High School;Extended_Leave
+28;19;198;15;38;236;27.6;38;Graduate;Extended_Leave
+29;19;213;30;42;284;26.7;31;High School;Extended_Leave
+30;19;253;22;37;257;23.9;33;High School;Extended_Leave
+31;19;177;11;52;275;19.3;46;Graduate;Extended_Leave
+32;19;203;16;36;286;27.7;32;Graduate;Extended_Leave
+33;19;191;25;44;260;29.1;41;Graduate;Extended_Leave
+34;19;210;5;39;264;26.4;40;Graduate;Extended_Leave
+35;19;207;20;32;265;23.6;30;Graduate;Extended_Leave
+36;19;215;25;41;278;28.4;38;High School;Extended_Leave
+1;19;256;18;35;237;24.2;29;Graduate;Extended_Leave
+2;19;221;23;37;296;27.6;38;High School;Extended_Leave
+3;19;195;24;40;255;25.0;27;Graduate;Extended_Leave
+4;19;207;24;41;245;23.5;30;Graduate;Extended_Leave
+5;19;182;29;46;241;23.4;51;High School;Extended_Leave
+6;19;194;24;42;269;25.7;34;High School;Extended_Leave
+7;19;;29;39;248;23.0;42;High School;Extended_Leave
+8;19;217;33;45;266;20.8;43;High School;Extended_Leave
+9;19;195;34;41;249;25.6;42;High School;Extended_Leave
+10;19;248;22;40;254;21.8;35;High School;Extended_Leave
+11;19;200;24;44;302;26.9;29;High School;Extended_Leave
+12;19;191;6;38;249;21.0;27;High School;Extended_Leave
+13;19;202;24;33;270;28.0;37;Graduate;Extended_Leave
+14;19;218;26;38;250;25.8;18;Graduate;Extended_Leave
+15;19;214;18;47;316;25.8;38;Graduate;Extended_Leave
+16;19;231;25;43;285;26.5;34;Graduate;Extended_Leave
+17;19;220;26;47;239;24.8;44;Graduate;Extended_Leave
+18;19;263;24;42;258;25.4;29;High School;Extended_Leave
+19;19;260;31;40;274;27.7;26;High School;Extended_Leave
+20;19;301;19;48;232;27.6;38;High School;Extended_Leave
+21;19;220;18;38;273;21.1;24;Graduate;Extended_Leave
+22;19;248;24;43;283;26.9;30;Graduate;Extended_Leave
+23;19;229;10;49;218;27.6;33;Graduate;Extended_Leave
+24;19;179;24;46;269;26.4;25;High School;Extended_Leave
+25;19;187;22;39;277;25.1;25;High School;Extended_Leave
+26;19;212;28;47;247;28.0;37;Graduate;Extended_Leave
+27;19;231;17;38;299;21.3;28;High School;Extended_Leave
+28;19;202;21;45;271;24.5;44;High School;Extended_Leave
+29;19;196;18;36;264;27.1;30;High School;Extended_Leave
+30;19;223;26;38;245;30.4;43;High School;Extended_Leave
+31;19;188;14;43;256;27.0;37;Graduate;Extended_Leave
+32;19;222;27;38;295;25.6;31;High School;Extended_Leave
+33;19;305;22;41;227;26.7;35;Graduate;Extended_Leave
+34;19;234;13;37;272;23.3;31;High School;Extended_Leave
+35;19;173;21;44;276;27.0;48;High School;Extended_Leave
+36;19;171;21;41;228;22.3;39;Graduate;Extended_Leave
+1;19;231;32;40;247;23.5;39;High School;Extended_Leave
+2;19;203;21;42;259;28.1;23;Graduate;Extended_Leave
+3;19;182;26;34;280;24.3;34;Graduate;Extended_Leave
+4;19;227;9;48;301;24.8;45;High School;Extended_Leave
+5;19;176;14;44;258;24.1;42;Graduate;Extended_Leave
+6;19;240;27;31;273;27.3;38;High School;Extended_Leave
+7;19;252;24;38;261;32.0;44;Graduate;Extended_Leave
+8;19;219;31;42;263;24.9;35;High School;Extended_Leave
+9;19;203;24;46;276;25.5;36;High School;Extended_Leave
+10;19;224;20;42;280;25.7;28;High School;Extended_Leave
+11;19;246;19;34;260;26.4;37;Graduate;Extended_Leave
+12;19;238;24;43;237;30.6;28;High School;Extended_Leave
+13;19;179;17;39;300;22.8;39;High School;Extended_Leave
+14;19;205;30;42;248;26.4;52;High School;Extended_Leave
+11;23;139;5;29;229;20.9;2;High School;Low_Absence
+23;23;135;15;27;242;22.4;3;Graduate;Low_Absence
+35;23;134;12;34;239;23.4;4;High School;Low_Absence
+13;23;118;15;27;242;24.3;3;Graduate;Low_Absence
+26;23;184;15;41;220;24.0;4;High School;Low_Absence
+4;23;172;16;27;230;21.1;2;High School;Low_Absence

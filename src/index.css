@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --surface-canvas: #F1F5F9;
+  --surface-card: #FFFFFF;
+  --surface-elevated: #F8FAFC;
+  --surface-hover: #E2E8F0;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --primary: #6D3BD7;
+  --on-primary: #FFFFFF;
+  --primary-container: #EDE9FE;
+  --on-primary-container: #4C1D95;
+  --secondary: #0891B2;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #CFFAFE;
+  --on-secondary-container: #164E63;
+  --surface: #F8FAFC;
+  --on-surface: #0F172A;
+  --on-surface-variant: #475569;
+  --outline: #64748B;
+  --success: #059669;
+  --warning: #D97706;
+  --error: #E11D48;
+  --chart-grid: #CBD5E1;
+  --chart-text: #475569;
+  --cluster-1: #7C3AED;
+  --cluster-2: #0891B2;
+  --cluster-3: #059669;
+  --cluster-4: #D97706;
+  --cluster-5: #DB2777;
+}
+
+.dark {
+  --surface-canvas: #0B1120;
+  --surface-card: #151E30;
+  --surface-elevated: #1E293B;
+  --surface-hover: #26334A;
+  --border-subtle: #243047;
+  --border-strong: #334155;
+  --primary: #8B5CF6;
+  --on-primary: #090E1A;
+  --primary-container: #3C0091;
+  --on-primary-container: #E9DDFF;
+  --secondary: #22D3EE;
+  --on-secondary: #0B1120;
+  --secondary-container: #004E5A;
+  --on-secondary-container: #A2EEFF;
+  --surface: #0B1120;
+  --on-surface: #F1F5F9;
+  --on-surface-variant: #94A3B8;
+  --outline: #64748B;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --error: #F43F5E;
+  --chart-grid: #243047;
+  --chart-text: #94A3B8;
+  --cluster-1: #8B5CF6;
+  --cluster-2: #22D3EE;
+  --cluster-3: #10B981;
+  --cluster-4: #F59E0B;
+  --cluster-5: #F472B6;
+}
+
+@theme {
+  --color-electric-purple: #8B5CF6;
+  --color-cyan-accent: #22D3EE;
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-card: var(--surface-card);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-hover: var(--surface-hover);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+  --color-surface: var(--surface);
+  --color-on-surface: var(--on-surface);
+  --color-surface-variant: var(--surface-card);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--border-subtle);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-cluster-1: var(--cluster-1);
+  --color-cluster-2: var(--cluster-2);
+  --color-cluster-3: var(--cluster-3);
+  --color-cluster-4: var(--cluster-4);
+  --color-cluster-5: var(--cluster-5);
+
+  --font-display: "Manrope", sans-serif;
+  --font-headline: "Manrope", sans-serif;
+  --font-title: "Manrope", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-label: "DM Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--surface);
+    color: var(--on-surface);
+    font-family: var(--font-body);
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  .print-surface {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
