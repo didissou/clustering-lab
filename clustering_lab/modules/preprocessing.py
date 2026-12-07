@@ -15,12 +15,14 @@ def preprocess_dataframe(
     encode_categorical: bool = True,
     scaling_method: str = "StandardScaler",
     ground_truth_col: Optional[str] = None,
+    outlier_strategy: str = "none",
 ) -> Dict[str, object]:
     """
     Execute real data preprocessing before clustering:
       - Missing values (mean, median, mode, or drop)
       - Duplicate removal
-      - Categorical encoding (LabelEncoder / one-hot safe numeric conversion)
+      - Outlier removal (none, IQR 1.5x, or Z-Score |z|>3)
+      - Categorical encoding (LabelEncoder / safe numeric conversion)
       - Feature scaling (StandardScaler, MinMaxScaler, or None)
     Returns clean DataFrame, numeric NumPy matrix, before/after descriptive stats, and optional ground-truth array.
     """
@@ -75,6 +77,29 @@ def preprocess_dataframe(
     if work.empty:
         raise ValueError("No rows remain after preprocessing.")
 
+    outliers_removed = 0
+    if outlier_strategy in ("iqr", "zscore") and len(work) >= 6:
+        num_cols_pre = [c for c in selected_features if pd.api.types.is_numeric_dtype(work[c])]
+        if num_cols_pre:
+            keep_mask = np.ones(len(work), dtype=bool)
+            for col in num_cols_pre:
+                vals = work[col].astype(float)
+                if outlier_strategy == "iqr":
+                    q1 = float(vals.quantile(0.25))
+                    q3 = float(vals.quantile(0.75))
+                    iqr = q3 - q1
+                    if iqr > 1e-12:
+                        keep_mask &= (vals >= q1 - 1.5 * iqr) & (vals <= q3 + 1.5 * iqr)
+                else:
+                    mean = float(vals.mean())
+                    std = float(vals.std(ddof=0))
+                    if std > 1e-12:
+                        keep_mask &= ((vals - mean).abs() / std) <= 3.0
+            min_keep = max(4, min(8, len(work) // 10))
+            if int(np.sum(keep_mask)) >= min_keep:
+                outliers_removed = int(len(work) - int(np.sum(keep_mask)))
+                work = work.loc[keep_mask].reset_index(drop=True)
+
     # Separate ground-truth labels cleanly if present
     y_true: Optional[np.ndarray] = None
     if ground_truth_col and ground_truth_col in work.columns:
@@ -118,6 +143,8 @@ def preprocess_dataframe(
         "missing_strategy": missing_strategy,
         "rows_dropped": rows_dropped,
         "duplicates_removed": duplicates_removed,
+        "outlier_strategy": outlier_strategy,
+        "outliers_removed": outliers_removed,
         "encode_categorical": encode_categorical,
         "scaling_method": scaling_method,
         "features_used": final_features,

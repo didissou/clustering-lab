@@ -159,24 +159,6 @@ def apply_studio_theme(page_title: str, active_nav: str = "") -> None:
         st.page_link("pages/5_Visualizations.py", label="Visualizations", icon="📈")
         st.page_link("pages/7_Report.py", label="Final Report", icon="📄")
 
-        ds_name = st.session_state.get("dataset_name") or "No dataset loaded"
-        row_cnt = (
-            len(st.session_state["raw_df"])
-            if st.session_state.get("raw_df") is not None
-            else 0
-        )
-        st.markdown(
-            f"""
-            <div style="background:#1E293B; border:1px solid #243047; border-radius:10px; padding:0.85rem; margin-top:1rem;">
-              <div style="font-size:0.72rem; color:#22D3EE; font-weight:600;">TP N°4 – FD1 – Data Mining</div>
-              <div style="font-size:0.82rem; color:#F1F5F9; margin-top:0.25rem;">Dept: IA & SD · 4 ING Software</div>
-              <div style="font-family:'JetBrains Mono', monospace; font-size:0.75rem; color:#94A3B8; margin-top:0.35rem;">
-                {ds_name} ({row_cnt} rows)
-              </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
 
 
 def render_kpi_card(label: str, value: str, subtitle: str) -> None:

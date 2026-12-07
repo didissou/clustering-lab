@@ -1,4 +1,12 @@
 import { DataRow, DatasetInfo, FeatureColumn } from '../types/clustering';
+import {
+  BREAST_CSV,
+  ECOLI_CSV,
+  HEART_CSV,
+  HEPATITIS_CSV,
+  HORSE_COLIC_CSV,
+  IRIS_1_CSV,
+} from './attachedDatasetsRaw';
 
 function createRng(seed: number) {
   let s = seed >>> 0;
@@ -183,10 +191,111 @@ export function generateAbsenteeismDataset(): DatasetInfo {
   };
 }
 
+function createBuiltinCsvDataset(opts: {
+  id: string;
+  fileName: string;
+  label: string;
+  csv: string;
+  groundTruthColumn: string;
+  identifierColumns?: string[];
+  defaultXAxis: string;
+  defaultYAxis: string;
+  defaultZAxis: string;
+}): DatasetInfo {
+  const parsed = parseUploadedDataset(opts.fileName, opts.csv);
+  const idSet = new Set(opts.identifierColumns ?? []);
+  const columns: FeatureColumn[] = parsed.columns.map((c) => {
+    const isTarget = c.name === opts.groundTruthColumn;
+    const isIdentifier = c.isIdentifier || idSet.has(c.name);
+    const nonNull = parsed.rows.length - c.missingCount;
+    return {
+      ...c,
+      type: isIdentifier ? 'int64 (ID)' : c.type,
+      isTarget,
+      isIdentifier,
+      selected: !isTarget && !isIdentifier && nonNull > 0,
+    };
+  });
+
+  return {
+    ...parsed,
+    id: opts.id,
+    name: opts.fileName,
+    label: opts.label,
+    format: 'CSV',
+    columns,
+    groundTruthColumn: opts.groundTruthColumn,
+    defaultXAxis: opts.defaultXAxis,
+    defaultYAxis: opts.defaultYAxis,
+    defaultZAxis: opts.defaultZAxis,
+  };
+}
+
 export const BUILTIN_DATASETS: DatasetInfo[] = [
   generateAbsenteeismDataset(),
   generateIrisDataset(),
   generateCarsDataset(),
+  createBuiltinCsvDataset({
+    id: 'ecoli',
+    fileName: 'ecoli.csv',
+    label: 'E. coli',
+    csv: ECOLI_CSV,
+    groundTruthColumn: 'class',
+    defaultXAxis: 'mcg',
+    defaultYAxis: 'gvh',
+    defaultZAxis: 'alm1',
+  }),
+  createBuiltinCsvDataset({
+    id: 'breast',
+    fileName: 'breast.csv',
+    label: 'Breast Cancer',
+    csv: BREAST_CSV,
+    groundTruthColumn: 'diagnosis',
+    defaultXAxis: 'radius_mean',
+    defaultYAxis: 'perimeter_mean',
+    defaultZAxis: 'concavity_mean',
+  }),
+  createBuiltinCsvDataset({
+    id: 'horse-colic',
+    fileName: 'horse-colic.csv',
+    label: 'Horse Colic',
+    csv: HORSE_COLIC_CSV,
+    groundTruthColumn: 'outcome',
+    identifierColumns: ['Hospital Number'],
+    defaultXAxis: 'rectal temperature',
+    defaultYAxis: 'pulse',
+    defaultZAxis: 'packed cell volume',
+  }),
+  createBuiltinCsvDataset({
+    id: 'iris-1',
+    fileName: 'IRIS_1.csv',
+    label: 'Iris (Numeric)',
+    csv: IRIS_1_CSV,
+    groundTruthColumn: 'species',
+    defaultXAxis: 'petal_length',
+    defaultYAxis: 'petal_width',
+    defaultZAxis: 'sepal_length',
+  }),
+  createBuiltinCsvDataset({
+    id: 'hepatitis',
+    fileName: 'hepatitis.csv',
+    label: 'Hepatitis',
+    csv: HEPATITIS_CSV,
+    groundTruthColumn: 'class',
+    defaultXAxis: 'age',
+    defaultYAxis: 'bilirubin',
+    defaultZAxis: 'albumin',
+  }),
+  createBuiltinCsvDataset({
+    id: 'heart',
+    fileName: 'heart.csv',
+    label: 'Heart Disease',
+    csv: HEART_CSV,
+    groundTruthColumn: 'output',
+    defaultXAxis: 'age',
+    defaultYAxis: 'thalachh',
+    defaultZAxis: 'chol',
+  }),
 ];
 
 function splitDelimitedLine(line: string, sep: string): string[] {
@@ -338,7 +447,7 @@ export function parseUploadedDataset(fileName: string, content: string): Dataset
     const nonNull = rows.length - missingCounts[h];
     const isNumeric = nonNull > 0 && numericVotes[h] >= nonNull * 0.85;
     const isId = idx === 0 && /^(id|.*id|index)$/i.test(h);
-    const isLikelyTarget = /^(species|class|label|target|origin|category|segment)$/i.test(h);
+    const isLikelyTarget = /^(species|class|label|target|origin|category|segment|diagnosis|outcome|output)$/i.test(h);
     const type = isId
       ? 'int64 (ID)'
       : !isNumeric

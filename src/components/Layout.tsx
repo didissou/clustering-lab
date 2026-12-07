@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Cpu,
   Database,
-  Download,
   FileText,
   GitBranch,
   GitCompare,
@@ -13,7 +12,6 @@ import {
   Moon,
   Network,
   ScatterChart,
-  Settings,
   SlidersHorizontal,
   Sun,
   X,
@@ -24,7 +22,6 @@ interface LayoutProps {
   currentPage: PageId;
   onNavigate: (page: PageId) => void;
   datasetName: string;
-  rowCount: number;
   settings: WorkspaceSettings;
   onToggleTheme: () => void;
   toastMessage: string | null;
@@ -51,7 +48,6 @@ export const Layout: React.FC<LayoutProps> = ({
   currentPage,
   onNavigate,
   datasetName,
-  rowCount,
   settings,
   onToggleTheme,
   toastMessage,
@@ -68,8 +64,8 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col lg:flex-row">
-      {/* Persistent Sidebar */}
-      <aside className="w-full lg:w-64 shrink-0 bg-surface-card border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col justify-between p-4 gap-6 no-print">
+      {/* Persistent Fixed Sidebar */}
+      <aside className="w-full lg:w-64 sticky top-0 z-30 lg:h-screen lg:overflow-y-auto shrink-0 bg-surface-card border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col p-4 gap-6 no-print">
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between px-2 pt-1">
             <button
@@ -128,61 +124,11 @@ export const Layout: React.FC<LayoutProps> = ({
             })}
           </nav>
         </div>
-
-        <div className="hidden lg:flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => handleNavClick('settings')}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-[13px] font-medium transition-colors ${
-              currentPage === 'settings'
-                ? 'bg-primary/15 border border-primary/30 text-secondary'
-                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-elevated'
-            }`}
-          >
-            <Settings className="w-4 h-4 shrink-0" />
-            <span>Workspace Settings</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                const res = await fetch('/downloads/clustering_lab_full.zip');
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const blob = await res.blob();
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'clustering_lab_full.zip';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                URL.revokeObjectURL(url);
-              } catch {
-                handleNavClick('final-report');
-              }
-            }}
-            className="flex items-center gap-2.5 px-3 py-2 rounded-md text-[13px] font-medium bg-secondary/10 border border-secondary/30 text-secondary hover:bg-secondary/20 transition-colors text-left"
-          >
-            <Download className="w-4 h-4 shrink-0" />
-            <span>Download Project (.zip)</span>
-          </button>
-
-          <div className="flex flex-col gap-1 p-3.5 rounded-md bg-surface-elevated border border-border-subtle">
-            <span className="font-label text-[11px] font-semibold text-secondary">
-              {settings.courseModule} · {settings.department}
-            </span>
-            <p className="font-body text-[12px] text-on-surface">{settings.program}</p>
-            <p className="font-mono text-[11px] text-on-surface-variant tabular-nums truncate">
-              {datasetName} · {rowCount.toLocaleString()} rows
-            </p>
-          </div>
-        </div>
       </aside>
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-surface-card border-b border-border-subtle px-6 flex items-center justify-between gap-4 sticky top-0 z-20 no-print">
+        <header className="h-16 bg-surface-card border-b border-border-subtle px-6 flex items-center justify-between gap-4 lg:sticky lg:top-0 z-20 no-print">
           <div className="flex items-center gap-3 min-w-0">
             <span className="font-headline text-[15px] font-semibold text-on-surface truncate">
               {currentPage === 'settings'
@@ -212,19 +158,6 @@ export const Layout: React.FC<LayoutProps> = ({
                   <span className="hidden sm:inline">Dark Mode</span>
                 </>
               )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleNavClick('settings')}
-              className="flex items-center gap-2 pl-2.5 border-l border-border-subtle text-left hover:opacity-90"
-            >
-              <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/40 text-on-primary-container flex items-center justify-center font-label text-[12px] font-semibold shrink-0">
-                {settings.initials}
-              </div>
-              <span className="hidden sm:inline font-label text-[13px] font-medium text-on-surface whitespace-nowrap">
-                {settings.authorName}
-              </span>
             </button>
           </div>
         </header>

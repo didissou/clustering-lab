@@ -8,6 +8,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from scipy.cluster.hierarchy import dendrogram, linkage
+from scipy.spatial.distance import pdist
 from sklearn.decomposition import PCA
 from sklearn.metrics import silhouette_samples
 
@@ -80,13 +81,17 @@ def plot_3d_clusters(
 ) -> go.Figure:
     plot_df = df.copy()
     plot_df["Cluster"] = ["Noise (-1)" if int(lbl) == -1 else f"Cluster {int(lbl)}" for lbl in labels]
+    color_map = {"Noise (-1)": "#F43F5E"}
+    for idx, cname in enumerate(sorted([c for c in plot_df["Cluster"].unique() if c != "Noise (-1)"])):
+        color_map[cname] = CLUSTER_PALETTE[idx % len(CLUSTER_PALETTE)]
+
     fig = px.scatter_3d(
         plot_df,
         x=x_col,
         y=y_col,
         z=z_col,
         color="Cluster",
-        color_discrete_sequence=CLUSTER_PALETTE,
+        color_discrete_map=color_map,
         opacity=0.85,
     )
     return _style_plotly(fig, title)
@@ -175,23 +180,57 @@ def plot_pca_2d(
     return fig
 
 
-def plot_elbow_curve(elbow: Dict[int, float]) -> go.Figure:
+def plot_elbow_curve(
+    elbow: Dict[int, float],
+    algo_name: str = "K-Means",
+    active_k: Optional[int] = None,
+    elbow_mode: str = "wcss",
+    eps: Optional[float] = None,
+    min_samples: int = 5,
+) -> go.Figure:
     ks = sorted(elbow.keys())
-    inertias = [elbow[k] for k in ks]
+    vals = [elbow[k] for k in ks]
     fig = go.Figure(
         data=[
             go.Scatter(
                 x=ks,
-                y=inertias,
+                y=vals,
                 mode="lines+markers",
+                name="k-NN Distance" if elbow_mode == "kdist" else f"{algo_name} WCSS",
                 line=dict(color="#8B5CF6", width=3),
-                marker=dict(size=8, color="#22D3EE"),
+                marker=dict(size=6 if elbow_mode == "kdist" else 8, color="#22D3EE"),
             )
         ]
     )
+    if elbow_mode == "kdist":
+        if eps is not None:
+            fig.add_hline(
+                y=float(eps),
+                line_dash="dash",
+                line_color="#22D3EE",
+                annotation_text=f"Active ε = {float(eps):.2f}",
+                annotation_font_color="#22D3EE",
+            )
+        fig.update_xaxes(title_text="Sorted Sample Rank")
+        fig.update_yaxes(title_text=f"{min_samples}-NN Distance")
+        return _style_plotly(fig, f"DBSCAN k-Distance Elbow Curve (min_samples={min_samples})")
+
+    if active_k is not None and active_k in elbow:
+        fig.add_trace(
+            go.Scatter(
+                x=[int(active_k)],
+                y=[elbow[int(active_k)]],
+                mode="markers+text",
+                name=f"Active k={active_k}",
+                text=[f"k={active_k}"],
+                textposition="top right",
+                textfont=dict(color="#22D3EE", size=11),
+                marker=dict(size=14, color="#22D3EE", symbol="star", line=dict(width=1.5, color="#FFFFFF")),
+            )
+        )
     fig.update_xaxes(title_text="Number of Clusters (k)", dtick=1)
     fig.update_yaxes(title_text="Within-Cluster Inertia (WCSS)")
-    return _style_plotly(fig, "Elbow Method for Optimal k")
+    return _style_plotly(fig, f"Elbow Method Curve — {algo_name}")
 
 
 def plot_silhouette_profile(X: np.ndarray, labels: np.ndarray) -> Optional[go.Figure]:
@@ -229,26 +268,82 @@ def plot_silhouette_profile(X: np.ndarray, labels: np.ndarray) -> Optional[go.Fi
     return _style_plotly(fig, f"Silhouette Analysis (Avg = {avg_score:.3f})")
 
 
-def plot_cluster_histogram(labels: np.ndarray) -> go.Figure:
+def plot_cluster_histogram(labels: np.ndarray, algo_name: Optional[str] = None) -> go.Figure:
     s = pd.Series(["Noise (-1)" if int(l) == -1 else f"Cluster {int(l)}" for l in labels]).value_counts().sort_index()
+    color_map = {"Noise (-1)": "#F43F5E"}
+    c_idx = 0
+    for cname in s.index:
+        if cname != "Noise (-1)":
+            color_map[cname] = CLUSTER_PALETTE[c_idx % len(CLUSTER_PALETTE)]
+            c_idx += 1
+
     fig = px.bar(
         x=s.index,
         y=s.values,
         color=s.index,
         labels={"x": "Cluster", "y": "Sample Count"},
-        color_discrete_sequence=CLUSTER_PALETTE,
+        color_discrete_map=color_map,
     )
-    return _style_plotly(fig, "Cluster Distribution Histogram")
+    title = f"Cluster Distribution Histogram — {algo_name}" if algo_name else "Cluster Distribution Histogram"
+    return _style_plotly(fig, title)
 
 
-def plot_dendrogram_figure(X: np.ndarray, linkage_method: str = "ward"):
-    sample = X[:150] if len(X) > 150 else X
-    Z = linkage(sample, method=linkage_method)
+def plot_dendrogram_figure(
+    X: np.ndarray,
+    linkage_method: str = "average",
+    labels: Optional[np.ndarray] = None,
+    algo_name: str = "AGNES",
+    n_clusters: int = 3,
+    metric: str = "euclidean",
+):
+    n = len(X)
+    max_leaves = 120
+    if n > max_leaves:
+        stride = max(1, n // max_leaves)
+        idx_sample = np.arange(0, n, stride)[:max_leaves]
+    else:
+        idx_sample = np.arange(n)
+
+    sample = X[idx_sample]
+    sample_lbls = labels[idx_sample] if labels is not None else None
+    dist_metric = "euclidean" if linkage_method == "ward" else ("cityblock" if metric == "manhattan" else metric)
+
+    if sample_lbls is not None and algo_name != "AGNES" and len(np.unique(sample_lbls)) >= 2:
+        dists = pdist(sample, metric=dist_metric)
+        max_intra = 0.0
+        k_idx = 0
+        m = len(sample)
+        for i in range(m):
+            for j in range(i + 1, m):
+                if sample_lbls[i] == sample_lbls[j] and sample_lbls[i] != -1 and dists[k_idx] > max_intra:
+                    max_intra = float(dists[k_idx])
+                k_idx += 1
+        offset = max(max_intra * 1.15, float(np.mean(dists)) * 0.6, 0.25)
+        k_idx = 0
+        for i in range(m):
+            for j in range(i + 1, m):
+                if sample_lbls[i] != sample_lbls[j] or sample_lbls[i] == -1 or sample_lbls[j] == -1:
+                    dists[k_idx] += offset
+                k_idx += 1
+        Z = linkage(dists, method=linkage_method)
+    else:
+        Z = linkage(sample, method=linkage_method, metric=dist_metric)
+
+    target_c = max(1, int(n_clusters))
+    heights = sorted(Z[:, 2].tolist())
+    if target_c > 1 and len(heights) >= target_c:
+        h_low = heights[-target_c]
+        h_high = heights[-(target_c - 1)]
+        cut_thresh = 0.5 * (h_low + h_high)
+    else:
+        cut_thresh = 0.7 * float(np.max(Z[:, 2]))
+
     fig, ax = plt.subplots(figsize=(9, 4.2), facecolor="#151E30")
     ax.set_facecolor("#0B1120")
-    dendrogram(Z, truncate_mode="lastp", p=24, ax=ax, color_threshold=0.7 * max(Z[:, 2]))
-    ax.set_title("Hierarchical Clustering Dendrogram", color="#F1F5F9", fontsize=12)
-    ax.set_xlabel("Sample Index or (Cluster Size)", color="#94A3B8")
+    dendrogram(Z, truncate_mode="lastp", p=24, ax=ax, color_threshold=cut_thresh)
+    ax.axhline(y=cut_thresh, color="#F43F5E", linestyle="--", linewidth=1.2, label=f"Cut (k={target_c})")
+    ax.set_title(f"Hierarchical Dendrogram — {algo_name} ({target_c} clusters)", color="#F1F5F9", fontsize=12)
+    ax.set_xlabel(f"Sample Index or Cluster Size ({algo_name})", color="#94A3B8")
     ax.set_ylabel("Linkage Distance", color="#94A3B8")
     ax.tick_params(colors="#94A3B8")
     for spine in ax.spines.values():

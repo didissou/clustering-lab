@@ -11,7 +11,7 @@ import {
   SupervisedSplitData,
   WorkspaceSettings,
 } from '../types/clustering';
-import { K_COMPATIBLE_ALGORITHMS } from '../utils/clusteringEngine';
+import { buildAlgorithmDendrogram, K_COMPATIBLE_ALGORITHMS } from '../utils/clusteringEngine';
 import { recommendBestSupervisedModel } from '../utils/supervisedEngine';
 
 interface VisualizationsPageProps {
@@ -61,7 +61,9 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
   const [azimuth, setAzimuth] = useState(18);
   const [xFeature, setXFeature] = useState<string>('');
   const [yFeature, setYFeature] = useState<string>('');
+  const [zFeature, setZFeature] = useState<string>('');
   const [hovered2D, setHovered2D] = useState<{ idx: number; x: number; y: number; cluster: number } | null>(null);
+  const [hovered3D, setHovered3D] = useState<{ idx: number; cluster: number } | null>(null);
   const [kMetricTab, setKMetricTab] = useState<'silhouette' | 'daviesBouldin' | 'calinskiHarabasz'>('silhouette');
 
   const supBest = useMemo(() => recommendBestSupervisedModel(supervisedResults), [supervisedResults]);
@@ -74,15 +76,17 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
   const numericCols = processed.encodedColumns;
   const activeX = numericCols.includes(xFeature) ? xFeature : processed.xLabel;
   const activeY = numericCols.includes(yFeature) ? yFeature : processed.yLabel;
+  const activeZ = numericCols.includes(zFeature) ? zFeature : processed.zLabel;
 
   const xIdx = Math.max(0, processed.encodedColumns.indexOf(activeX));
   const yIdx = Math.max(0, processed.encodedColumns.indexOf(activeY));
+  const zIdx = Math.max(0, processed.encodedColumns.indexOf(activeZ));
 
   // 2D Scatter & Centroids in selected feature space
   const { points2D, centroids2D } = useMemo(() => {
     const rows = processed.rawNumericValues;
     if (rows.length === 0) return { points2D: [], centroids2D: [] };
-    const stride = Math.max(1, Math.floor(rows.length / 220));
+    const stride = Math.max(1, Math.floor(rows.length / 260));
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (let i = 0; i < rows.length; i += stride) {
       const vx = rows[i][xIdx] ?? 0;
@@ -109,7 +113,7 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
       });
     }
 
-    // Compute centroids in active X/Y space for algorithms that have centers (KMeans, KMedoids)
+    // Compute centroids in active X/Y space for center-based algorithms (KMeans, KMedoids)
     const showCentroids = selectedAlgo === 'kmeans' || selectedAlgo === 'kmedoids';
     const cents: Array<{ cluster: number; px: number; py: number }> = [];
     if (showCentroids) {
@@ -136,33 +140,33 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
     return { points2D: pts, centroids2D: cents };
   }, [processed.rawNumericValues, xIdx, yIdx, activeResult.labels, selectedAlgo]);
 
-  // 3D Isometric Projection
+  // 3D Isometric Projection using activeX × activeY × activeZ
   const points3D = useMemo(() => {
     const n = processed.matrix.length;
     if (n === 0) return [];
-    const stride = Math.max(1, Math.floor(n / 150));
+    const stride = Math.max(1, Math.floor(n / 180));
     const rad = (azimuth * Math.PI) / 180;
     const cosA = Math.cos(rad);
     const sinA = Math.sin(rad);
 
     const projected: Array<{ idx: number; sx: number; sy: number; cluster: number }> = [];
     for (let i = 0; i < n; i += stride) {
-      const x = Math.max(-2.5, Math.min(2.5, processed.matrix[i][0] ?? 0));
-      const y = Math.max(-2.5, Math.min(2.5, processed.matrix[i][1] ?? 0));
-      const z = Math.max(-2.5, Math.min(2.5, processed.matrix[i][2] ?? processed.pcaPoints[i]?.x ?? 0));
+      const x = Math.max(-2.5, Math.min(2.5, processed.matrix[i][xIdx] ?? 0));
+      const y = Math.max(-2.5, Math.min(2.5, processed.matrix[i][yIdx] ?? 0));
+      const z = Math.max(-2.5, Math.min(2.5, processed.matrix[i][zIdx] ?? processed.pcaPoints[i]?.x ?? 0));
       const rx = x * cosA - y * sinA;
       const ry = x * sinA + y * cosA;
       const sx = 230 + rx * 42 - ry * 24;
       const sy = 128 - z * 28 + (rx + ry) * 14;
       projected.push({
-        idx: i,
+        idx: i + 1,
         sx,
         sy,
         cluster: activeResult.labels[i] ?? 0,
       });
     }
     return projected;
-  }, [processed.matrix, processed.pcaPoints, azimuth, activeResult.labels]);
+  }, [processed.matrix, processed.pcaPoints, xIdx, yIdx, zIdx, azimuth, activeResult.labels]);
 
   // Full PCA 2D Scatter & Centroids (matching reference Visualisation projection ACP 2D)
   const [hoveredPCA, setHoveredPCA] = useState<{
@@ -237,20 +241,48 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
     return { points, centroids };
   }, [processed.pcaPoints, activeResult.labels]);
 
-  // Elbow curve scaling
+  // Active algorithm Elbow / k-Distance curve scaling
   const elbowPoints = useMemo(() => {
-    const curve = results.kmeans.elbowCurve;
+    const curve = activeResult.elbowCurve;
     if (curve.length === 0) return [];
-    const maxI = Math.max(...curve.map((c) => c.inertia), 1);
+    const maxI = Math.max(...curve.map((c) => c.inertia), 1e-6);
     const minI = Math.min(...curve.map((c) => c.inertia), 0);
     const span = maxI - minI || 1;
+    const spanK = Math.max(1, curve.length - 1);
     return curve.map((c, idx) => ({
       k: c.k,
       inertia: c.inertia,
-      x: 42 + idx * 34,
+      x: 44 + (curve.length > 1 ? (idx / spanK) * 206 : 103),
       y: 145 - ((c.inertia - minI) / span) * 115,
     }));
-  }, [results.kmeans.elbowCurve]);
+  }, [activeResult.elbowCurve]);
+
+  // Real data-driven Hierarchical Dendrogram for the active algorithm
+  const dendrogram = useMemo(() => {
+    const linkageMatch = activeResult.paramsSummary.match(/linkage=(average|single|complete|ward)/i);
+    const linkageRaw = linkageMatch?.[1]?.toLowerCase();
+    const linkage: 'Average' | 'Single' | 'Complete' | 'Ward' =
+      linkageRaw === 'single'
+        ? 'Single'
+        : linkageRaw === 'complete'
+          ? 'Complete'
+          : linkageRaw === 'ward'
+            ? 'Ward'
+            : 'Average';
+    const criterionMatch = activeResult.paramsSummary.match(/criterion=(diameter|dispersion)/i);
+    const splitCriterion: 'diameter' | 'dispersion' =
+      criterionMatch?.[1] === 'dispersion' ? 'dispersion' : 'diameter';
+    const metricMatch = activeResult.paramsSummary.match(/metric=(euclidean|manhattan|cosine)/i);
+    const metric = (metricMatch?.[1] as 'euclidean' | 'manhattan' | 'cosine') || 'euclidean';
+
+    return buildAlgorithmDendrogram(processed.matrix, activeResult.labels, {
+      algorithmId: selectedAlgo,
+      linkage,
+      metric,
+      splitCriterion,
+      targetClusters: Math.max(1, activeResult.clusterCount),
+    });
+  }, [processed.matrix, activeResult.labels, activeResult.paramsSummary, activeResult.clusterCount, selectedAlgo]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -377,6 +409,18 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
                 <select
                   value={activeY}
                   onChange={(e) => setYFeature(e.target.value)}
+                  className="bg-transparent border-0 text-[13px] text-on-surface focus:outline-none"
+                >
+                  {numericCols.map((c) => (
+                    <option key={c} value={c} className="bg-surface-card">{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 bg-surface-card border border-border-subtle rounded px-3 py-1.5">
+                <span className="font-label text-[11px] font-semibold text-on-surface-variant">Z</span>
+                <select
+                  value={activeZ}
+                  onChange={(e) => setZFeature(e.target.value)}
                   className="bg-transparent border-0 text-[13px] text-on-surface focus:outline-none"
                 >
                   {numericCols.map((c) => (
@@ -825,12 +869,46 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
       ) : (
         <>
 
+      {/* Quick Algorithm Switcher Bar for Unsupervised Visualizations */}
+      <div className="bg-surface-card border border-border-subtle rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-label text-[12px] font-semibold text-on-surface-variant mr-1">
+            Inspect Algorithm:
+          </span>
+          {(['kmeans', 'kmedoids', 'agnes', 'diana', 'dbscan'] as AlgorithmId[]).map((id) => {
+            const res = results[id];
+            const isActive = id === selectedAlgo;
+            const isRec = id === autoKResult.recommendation.algorithmId;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSelectedAlgo(id)}
+                className={`px-3 py-1.5 rounded-md text-[12px] font-label font-semibold transition-colors whitespace-nowrap ${
+                  isActive
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-elevated border border-border-subtle text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                {res.name}
+                {isRec ? ' ★' : ''}
+              </button>
+            );
+          })}
+        </div>
+        <span className="font-mono text-[12px] text-secondary">
+          Sil={activeResult.silhouette !== null ? activeResult.silhouette.toFixed(settings.precision) : 'N/A'} ·{' '}
+          {activeResult.clusterCount} clusters
+          {activeResult.noiseCount > 0 ? ` · ${activeResult.noiseCount} noise` : ''}
+        </span>
+      </div>
+
       {/* Featured PCA / ACP 2D Projection Scatter Plot (matching reference style) */}
       <article className="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-headline text-[18px] font-bold text-on-surface">
-              Visualisation (projection ACP / PCA 2D)
+              Visualisation (projection ACP / PCA 2D) — {activeResult.name}
             </h2>
             <p className="text-[13px] text-on-surface-variant">
               {activeResult.name} · PC1 ({processed.pcaVariance[0]}%) × PC2 ({processed.pcaVariance[1]}%) ·{' '}
@@ -1100,13 +1178,14 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
         {/* 2D Scatter Plot */}
         <article className="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-4 h-full">
-          <header className="flex items-center justify-between">
+          <header className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-headline text-[16px] font-semibold text-on-surface">
-                Interactive 2D Feature Scatter {centroids2D.length > 0 ? '& Centroids' : '& Noise Detection'}
+                Interactive 2D Feature Scatter &amp; Noise Detection
               </h2>
               <p className="text-[13px] text-on-surface-variant">
-                {activeX} vs {activeY}
+                {activeResult.name} · {activeX} vs {activeY}
+                {activeResult.noiseCount > 0 ? ` · ${activeResult.noiseCount} noise pts` : ''}
               </p>
             </div>
             <span className="font-mono text-[11px] font-semibold text-secondary">2D View</span>
@@ -1129,9 +1208,11 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
                     key={pt.idx}
                     cx={pt.px}
                     cy={pt.py}
-                    r={isNoise ? 3.2 : 4}
+                    r={isNoise ? 3.8 : 4}
                     fill={fill}
-                    opacity={isNoise ? 0.65 : 0.88}
+                    stroke={isNoise ? '#FFF1F2' : 'none'}
+                    strokeWidth={isNoise ? 0.8 : 0}
+                    opacity={isNoise ? 0.78 : 0.88}
                     className="cursor-pointer"
                     onMouseEnter={() =>
                       setHovered2D({ idx: pt.idx, x: pt.vx, y: pt.vy, cluster: pt.cluster })
@@ -1174,41 +1255,49 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
                 Interactive 3D Scatter Projection
               </h2>
               <p className="text-[13px] text-on-surface-variant">
-                {processed.xLabel} × {processed.yLabel} × {processed.zLabel}
+                {activeResult.name} · {activeX} × {activeY} × {activeZ}
               </p>
             </div>
             <span className="font-mono text-[11px] font-semibold text-secondary">3D Isometric</span>
           </header>
 
-          <div className="bg-surface-canvas border border-border-subtle rounded-md p-4 flex-1 flex flex-col items-center justify-center gap-3">
+          <div className="relative bg-surface-canvas border border-border-subtle rounded-md p-4 flex-1 flex flex-col items-center justify-center gap-3">
             <svg viewBox="0 0 460 225" className="w-full h-52" role="img" aria-label="3D isometric cluster scatter plot">
               <line x1="230" y1="125" x2="230" y2="25" stroke="var(--border-strong)" strokeWidth="1.5" />
               <line x1="230" y1="125" x2="395" y2="188" stroke="var(--border-strong)" strokeWidth="1.5" />
               <line x1="230" y1="125" x2="65" y2="188" stroke="var(--border-strong)" strokeWidth="1.5" />
               <text x="236" y="34" fill="var(--chart-text)" fontSize="10" fontFamily="JetBrains Mono">
-                Z: {processed.zLabel}
+                Z: {activeZ}
               </text>
-              <text x="330" y="202" fill="var(--chart-text)" fontSize="10" fontFamily="JetBrains Mono">
-                X: {processed.xLabel}
+              <text x="320" y="202" fill="var(--chart-text)" fontSize="10" fontFamily="JetBrains Mono">
+                X: {activeX}
               </text>
               <text x="45" y="202" fill="var(--chart-text)" fontSize="10" fontFamily="JetBrains Mono">
-                Y: {processed.yLabel}
+                Y: {activeY}
               </text>
               {points3D.map((pt) => (
                 <circle
                   key={pt.idx}
                   cx={pt.sx}
                   cy={pt.sy}
-                  r={pt.cluster < 0 ? 3 : 4}
+                  r={hovered3D?.idx === pt.idx ? 6 : pt.cluster < 0 ? 3.2 : 4}
                   fill={
                     pt.cluster < 0
                       ? '#F43F5E'
                       : CLUSTER_COLORS[pt.cluster % CLUSTER_COLORS.length]
                   }
-                  opacity={0.85}
+                  opacity={pt.cluster < 0 ? 0.72 : 0.86}
+                  className="cursor-pointer"
+                  onMouseEnter={() => setHovered3D({ idx: pt.idx, cluster: pt.cluster })}
+                  onMouseLeave={() => setHovered3D(null)}
                 />
               ))}
             </svg>
+            {hovered3D && (
+              <div className="absolute top-3 right-3 bg-surface-elevated border border-border-strong rounded px-2.5 py-1 text-[11px] font-mono text-on-surface shadow-md pointer-events-none">
+                #{hovered3D.idx} · {hovered3D.cluster < 0 ? 'Noise (-1)' : `Cluster ${hovered3D.cluster}`}
+              </div>
+            )}
             <label className="w-full max-w-xs flex items-center gap-3 text-[12px] text-on-surface-variant">
               <span className="font-label font-semibold shrink-0">Rotate Azimuth</span>
               <input
@@ -1229,101 +1318,198 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
         {/* Elbow Method Curve */}
         <article className="bg-surface-card border border-border-subtle rounded-lg p-5 flex flex-col gap-3 h-full">
-          <header className="flex items-center justify-between">
-            <h2 className="font-headline text-[16px] font-semibold text-on-surface">
-              Elbow Method Curve
-            </h2>
-            <span className="font-mono text-[12px] text-secondary tabular-nums">
-              Active k = {results.kmeans.clusterCount}
+          <header className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-headline text-[16px] font-semibold text-on-surface">
+                Elbow Method Curve — {activeResult.shortLabel}
+              </h2>
+              <p className="text-[12px] text-on-surface-variant">
+                {activeResult.elbowMeta?.subtitle ?? `${activeResult.name} inertia across k`}
+              </p>
+            </div>
+            <span className="font-mono text-[12px] text-secondary tabular-nums shrink-0">
+              {activeResult.elbowMeta?.mode === 'kdist'
+                ? `Active ε = ${(activeResult.elbowMeta.activeValue ?? 0).toFixed(2)}`
+                : `Active k = ${activeResult.elbowMeta?.activeValue ?? activeResult.clusterCount}`}
             </span>
           </header>
           <div className="bg-surface-canvas border border-border-subtle rounded-md p-3 flex-1 flex items-center justify-center">
-            <svg viewBox="0 0 280 180" className="w-full h-44" role="img" aria-label="Elbow method inertia curve">
-              <line x1="34" y1="15" x2="34" y2="155" stroke="var(--chart-grid)" />
-              <line x1="34" y1="155" x2="265" y2="155" stroke="var(--chart-grid)" />
-              {elbowPoints.length > 1 && (
-                <polyline
-                  fill="none"
-                  stroke="#8B5CF6"
-                  strokeWidth="2.5"
-                  points={elbowPoints.map((p) => `${p.x},${p.y}`).join(' ')}
-                />
-              )}
-              {elbowPoints.map((p) => {
-                const isActiveK = p.k === results.kmeans.clusterCount;
-                return (
-                  <g key={p.k}>
-                    <circle
-                      cx={p.x}
-                      cy={p.y}
-                      r={isActiveK ? 5 : 3}
-                      fill={isActiveK ? '#22D3EE' : '#8B5CF6'}
-                      stroke={isActiveK ? '#FFFFFF' : 'none'}
-                      strokeWidth="1.5"
-                    />
-                    <text x={p.x - 4} y="169" fill="var(--chart-text)" fontSize="9" fontFamily="JetBrains Mono">
-                      {p.k}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+            {elbowPoints.length === 0 ? (
+              <p className="text-[12px] text-on-surface-variant">Not enough samples to compute elbow curve.</p>
+            ) : (
+              <svg viewBox="0 0 280 185" className="w-full h-44" role="img" aria-label="Elbow method inertia curve">
+                <line x1="42" y1="18" x2="42" y2="150" stroke="var(--chart-grid)" />
+                <line x1="42" y1="150" x2="262" y2="150" stroke="var(--chart-grid)" />
+                {(() => {
+                  const maxI = Math.max(...elbowPoints.map((p) => p.inertia), 1e-6);
+                  const minI = Math.min(...elbowPoints.map((p) => p.inertia), 0);
+                  const span = maxI - minI || 1;
+                  const thresholdVal = activeResult.elbowMeta?.activeValue;
+                  const thresholdY =
+                    activeResult.elbowMeta?.mode === 'kdist' && thresholdVal !== undefined
+                      ? Math.max(18, Math.min(150, 145 - ((thresholdVal - minI) / span) * 115))
+                      : null;
+                  return (
+                    <>
+                      <text x="6" y="28" fill="var(--chart-text)" fontSize="9" fontFamily="JetBrains Mono">
+                        {maxI >= 100 ? Math.round(maxI) : maxI.toFixed(2)}
+                      </text>
+                      <text x="6" y="148" fill="var(--chart-text)" fontSize="9" fontFamily="JetBrains Mono">
+                        {minI >= 100 ? Math.round(minI) : minI.toFixed(2)}
+                      </text>
+                      {thresholdY !== null && (
+                        <>
+                          <line
+                            x1="42"
+                            y1={thresholdY}
+                            x2="262"
+                            y2={thresholdY}
+                            stroke="#22D3EE"
+                            strokeDasharray="4 3"
+                            strokeWidth="1.5"
+                          />
+                          <text x="200" y={Math.max(14, thresholdY - 5)} fill="#22D3EE" fontSize="9" fontFamily="JetBrains Mono">
+                            ε = {thresholdVal!.toFixed(2)}
+                          </text>
+                        </>
+                      )}
+                      {elbowPoints.length > 1 && (
+                        <polyline
+                          fill="none"
+                          stroke="#8B5CF6"
+                          strokeWidth="2.5"
+                          points={elbowPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
+                        />
+                      )}
+                      {elbowPoints.map((p, idx) => {
+                        const isKMode = activeResult.elbowMeta?.mode !== 'kdist';
+                        const activeK = activeResult.elbowMeta?.activeValue ?? activeResult.clusterCount;
+                        const isActiveK = isKMode && p.k === activeK;
+                        const showTick = isKMode || idx === 0 || idx === Math.floor(elbowPoints.length / 2) || idx === elbowPoints.length - 1;
+                        return (
+                          <g key={p.k}>
+                            <circle
+                              cx={p.x}
+                              cy={p.y}
+                              r={isActiveK ? 5.5 : isKMode ? 3.5 : 2.5}
+                              fill={isActiveK ? '#22D3EE' : '#8B5CF6'}
+                              stroke={isActiveK ? '#FFFFFF' : 'none'}
+                              strokeWidth="1.5"
+                            >
+                              <title>
+                                {isKMode ? `k=${p.k}: WCSS=${p.inertia}` : `Sample #${p.k}: dist=${p.inertia}`}
+                              </title>
+                            </circle>
+                            {showTick && (
+                              <text x={p.x} y="164" textAnchor="middle" fill="var(--chart-text)" fontSize="9" fontFamily="JetBrains Mono">
+                                {p.k}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                      <text x="150" y="178" textAnchor="middle" fill="var(--chart-text)" fontSize="9" fontFamily="JetBrains Mono">
+                        {activeResult.elbowMeta?.xLabel ?? 'k'}
+                      </text>
+                    </>
+                  );
+                })()}
+              </svg>
+            )}
           </div>
         </article>
 
         {/* Silhouette Analysis */}
         <article className="bg-surface-card border border-border-subtle rounded-lg p-5 flex flex-col gap-3 h-full">
-          <header className="flex items-center justify-between">
-            <h2 className="font-headline text-[16px] font-semibold text-on-surface">
-              Silhouette Analysis
-            </h2>
-            <span className="font-mono text-[12px] text-secondary tabular-nums">
+          <header className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-headline text-[16px] font-semibold text-on-surface">
+                Silhouette Analysis — {activeResult.shortLabel}
+              </h2>
+              <p className="text-[12px] text-on-surface-variant">
+                Sorted per-sample Silhouette profile by cluster
+              </p>
+            </div>
+            <span className="font-mono text-[12px] text-secondary tabular-nums shrink-0">
               Avg: {activeResult.silhouette !== null ? activeResult.silhouette.toFixed(settings.precision) : 'N/A'}
             </span>
           </header>
           <div className="bg-surface-canvas border border-border-subtle rounded-md p-3 flex-1 flex items-center justify-center">
-            {activeResult.silhouette === null ? (
+            {activeResult.silhouette === null || !activeResult.silhouetteProfile?.length ? (
               <p className="text-[12px] text-on-surface-variant text-center px-4">
                 Silhouette profile requires at least 2 valid non-noise clusters.
               </p>
             ) : (
-              <svg viewBox="0 0 280 180" className="w-full h-44" role="img" aria-label="Silhouette coefficient profile per cluster">
-                {activeResult.clusterSizes
-                  .filter((cs) => cs.cluster >= 0)
-                  .slice(0, 5)
-                  .map((cs, idx, arr) => {
-                    const rowH = Math.min(28, 120 / Math.max(1, arr.length));
-                    const y = 20 + idx * (rowH + 6);
-                    const score = Math.max(0.08, cs.avgSilhouette ?? activeResult.silhouette ?? 0.3);
-                    const w = Math.min(220, score * 230);
-                    const color = CLUSTER_COLORS[cs.cluster % CLUSTER_COLORS.length];
-                    return (
-                      <path
-                        key={cs.cluster}
-                        d={`M25,${y} L${25 + w},${y} L${25 + w * 0.88},${y + rowH} L25,${y + rowH} Z`}
-                        fill={color}
-                        opacity="0.85"
+              <svg viewBox="0 0 280 185" className="w-full h-44" role="img" aria-label="Silhouette coefficient profile per cluster">
+                {(() => {
+                  const profile = activeResult.silhouetteProfile!;
+                  const allScores = profile.flatMap((c) => c.scores);
+                  const minS = Math.min(-0.15, ...allScores);
+                  const maxS = Math.max(0.85, ...allScores);
+                  const spanS = maxS - minS || 1;
+                  const xZero = 32 + ((0 - minS) / spanS) * 230;
+                  const mapX = (s: number) => 32 + ((s - minS) / spanS) * 230;
+                  const avgX = mapX(activeResult.silhouette ?? 0);
+                  const gap = 5;
+                  const totalSamples = Math.max(1, allScores.length);
+                  const availH = Math.max(40, 142 - gap * Math.max(0, profile.length - 1));
+                  let curY = 14;
+
+                  return (
+                    <>
+                      <line x1={xZero} y1="10" x2={xZero} y2="158" stroke="var(--chart-grid)" strokeWidth="1" />
+                      {profile.map((grp) => {
+                        const h = Math.max(8, (grp.scores.length / totalSamples) * availH);
+                        const yStart = curY;
+                        const yEnd = curY + h;
+                        curY = yEnd + gap;
+                        const pts: string[] = [`${xZero.toFixed(1)},${yStart.toFixed(1)}`];
+                        const scLen = grp.scores.length;
+                        grp.scores.forEach((sVal, sIdx) => {
+                          const py = yStart + ((sIdx + 0.5) / Math.max(1, scLen)) * h;
+                          pts.push(`${mapX(sVal).toFixed(1)},${py.toFixed(1)}`);
+                        });
+                        pts.push(`${xZero.toFixed(1)},${yEnd.toFixed(1)}`);
+                        const color = CLUSTER_COLORS[grp.cluster % CLUSTER_COLORS.length];
+                        return (
+                          <g key={grp.cluster}>
+                            <polygon points={pts.join(' ')} fill={color} opacity="0.82" />
+                            <text
+                              x="8"
+                              y={(yStart + yEnd) / 2 + 3}
+                              fill="var(--chart-text)"
+                              fontSize="9"
+                              fontFamily="JetBrains Mono"
+                            >
+                              C{grp.cluster}
+                            </text>
+                          </g>
+                        );
+                      })}
+                      <line
+                        x1={avgX}
+                        y1="10"
+                        x2={avgX}
+                        y2="160"
+                        stroke="#F43F5E"
+                        strokeDasharray="4 3"
+                        strokeWidth="1.5"
                       />
-                    );
-                  })}
-                <line
-                  x1={25 + Math.max(0, activeResult.silhouette) * 230}
-                  y1="12"
-                  x2={25 + Math.max(0, activeResult.silhouette) * 230}
-                  y2="158"
-                  stroke="#F43F5E"
-                  strokeDasharray="4 3"
-                  strokeWidth="1.5"
-                />
-                <text
-                  x={Math.min(220, 30 + Math.max(0, activeResult.silhouette) * 230)}
-                  y="170"
-                  fill="var(--chart-text)"
-                  fontSize="10"
-                  fontFamily="JetBrains Mono"
-                >
-                  {activeResult.silhouette.toFixed(3)}
-                </text>
+                      <text
+                        x={Math.min(220, avgX + 4)}
+                        y="174"
+                        fill="#F43F5E"
+                        fontSize="9.5"
+                        fontFamily="JetBrains Mono"
+                      >
+                        Avg = {activeResult.silhouette.toFixed(3)}
+                      </text>
+                      <text x={xZero} y="174" textAnchor="middle" fill="var(--chart-text)" fontSize="9" fontFamily="JetBrains Mono">
+                        0
+                      </text>
+                    </>
+                  );
+                })()}
               </svg>
             )}
           </div>
@@ -1333,47 +1519,79 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
       {/* Hierarchical Dendrogram + Cluster Distribution Histogram */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
         <article className="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-4 h-full">
-          <header className="flex items-center justify-between">
+          <header className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-headline text-[16px] font-semibold text-on-surface">
-                Hierarchical Dendrogram
+                Hierarchical Dendrogram — {activeResult.shortLabel}
               </h2>
               <p className="text-[13px] text-on-surface-variant">
-                AGNES agglomerative linkage tree cut yielding {results.agnes.clusterCount} clusters
+                {dendrogram.subtitle}
               </p>
             </div>
-            <span className="font-mono text-[12px] text-secondary">
-              {results.agnes.clusterCount} subtrees
+            <span className="font-mono text-[12px] text-secondary shrink-0">
+              {activeResult.clusterCount} subtrees
             </span>
           </header>
           <div className="bg-surface-canvas border border-border-subtle rounded-md p-4 flex-1 flex items-center justify-center">
             <svg viewBox="0 0 440 190" className="w-full h-44" role="img" aria-label="Hierarchical clustering dendrogram">
-              <line x1="20" y1="65" x2="420" y2="65" stroke="#F43F5E" strokeDasharray="5 4" strokeWidth="1.2" />
-              <path d="M120,75 L120,25 L320,25 L320,75" fill="none" stroke="#94A3B8" strokeWidth="1.8" />
-              <path d="M70,160 L70,75 L170,75 L170,160" fill="none" stroke="#8B5CF6" strokeWidth="2" />
-              <path d="M45,160 L45,120 L95,120 L95,160" fill="none" stroke="#8B5CF6" strokeWidth="1.5" />
-              <path d="M145,160 L145,115 L195,115 L195,160" fill="none" stroke="#22D3EE" strokeWidth="1.5" />
-              <path d="M270,160 L270,75 L370,75 L370,160" fill="none" stroke="#10B981" strokeWidth="2" />
-              <path d="M245,160 L245,110 L295,110 L295,160" fill="none" stroke="#10B981" strokeWidth="1.5" />
-              <path d="M345,160 L345,125 L395,125 L395,160" fill="none" stroke="#F59E0B" strokeWidth="1.5" />
-              <text x="26" y="58" fill="#F43F5E" fontSize="10" fontFamily="JetBrains Mono">
-                Cut threshold (k={results.agnes.clusterCount})
+              <line x1="24" y1="168" x2="420" y2="168" stroke="var(--chart-grid)" strokeWidth="1" />
+              <line x1="24" y1="22" x2="24" y2="168" stroke="var(--chart-grid)" strokeWidth="1" />
+              {dendrogram.segments.map((seg, idx) => {
+                const color =
+                  seg.cluster === -1
+                    ? '#F43F5E'
+                    : seg.cluster >= 0
+                      ? CLUSTER_COLORS[seg.cluster % CLUSTER_COLORS.length]
+                      : '#94A3B8';
+                return (
+                  <line
+                    key={idx}
+                    x1={seg.x1}
+                    y1={seg.y1}
+                    x2={seg.x2}
+                    y2={seg.y2}
+                    stroke={color}
+                    strokeWidth={seg.cluster >= -1 ? 1.8 : 1.5}
+                    opacity={seg.cluster >= -1 ? 0.95 : 0.8}
+                  />
+                );
+              })}
+              <line
+                x1="24"
+                y1={dendrogram.cutY}
+                x2="420"
+                y2={dendrogram.cutY}
+                stroke="#F43F5E"
+                strokeDasharray="5 4"
+                strokeWidth="1.4"
+              />
+              <text
+                x="30"
+                y={Math.max(14, dendrogram.cutY - 6)}
+                fill="#F43F5E"
+                fontSize="10"
+                fontFamily="JetBrains Mono"
+              >
+                Cut threshold (k={activeResult.clusterCount})
+              </text>
+              <text x="220" y="183" textAnchor="middle" fill="var(--chart-text)" fontSize="9.5" fontFamily="JetBrains Mono">
+                {dendrogram.leafCount} Stratified Leaves ({activeResult.shortLabel})
               </text>
             </svg>
           </div>
         </article>
 
         <article className="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-4 h-full">
-          <header className="flex items-center justify-between">
+          <header className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-headline text-[16px] font-semibold text-on-surface">
-                Cluster Distribution Histogram
+                Cluster Distribution Histogram — {activeResult.shortLabel}
               </h2>
               <p className="text-[13px] text-on-surface-variant">
-                Sample count across assigned clusters (N = {processed.netRows.toLocaleString()})
+                {activeResult.name} · Sample count across assigned clusters (N = {processed.netRows.toLocaleString()})
               </p>
             </div>
-            <span className="font-mono text-[12px] text-secondary tabular-nums">
+            <span className="font-mono text-[12px] text-secondary tabular-nums shrink-0">
               {activeResult.clusterCount} clusters{activeResult.noiseCount > 0 ? ` + ${activeResult.noiseCount} noise` : ''}
             </span>
           </header>
@@ -1381,13 +1599,13 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
             <svg viewBox="0 0 440 190" className="w-full h-44" role="img" aria-label="Cluster size histogram">
               <line x1="30" y1="155" x2="415" y2="155" stroke="var(--chart-grid)" />
               {(() => {
-                const items = activeResult.clusterSizes.slice(0, 6);
+                const items = activeResult.clusterSizes;
                 const maxCnt = Math.max(...items.map((i) => i.count), 1);
-                const slotW = 360 / Math.max(1, items.length);
-                const barW = Math.min(54, slotW * 0.65);
+                const slotW = 365 / Math.max(1, items.length);
+                const barW = Math.min(54, Math.max(12, slotW * 0.65));
                 return items.map((item, idx) => {
-                  const h = Math.max(12, (item.count / maxCnt) * 115);
-                  const x = 40 + idx * slotW + (slotW - barW) / 2;
+                  const h = Math.max(10, (item.count / maxCnt) * 115);
+                  const x = 38 + idx * slotW + (slotW - barW) / 2;
                   const y = 155 - h;
                   const fill =
                     item.cluster < 0
@@ -1395,13 +1613,17 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
                       : CLUSTER_COLORS[item.cluster % CLUSTER_COLORS.length];
                   return (
                     <g key={item.cluster}>
-                      <rect x={x} y={y} width={barW} height={h} rx="5" fill={fill} />
+                      <rect x={x} y={y} width={barW} height={h} rx="4" fill={fill}>
+                        <title>
+                          {item.cluster < 0 ? 'Noise (-1)' : `Cluster ${item.cluster}`}: {item.count} samples ({((item.count / Math.max(1, processed.netRows)) * 100).toFixed(1)}%)
+                        </title>
+                      </rect>
                       <text
                         x={x + barW / 2}
                         y={y - 6}
                         textAnchor="middle"
                         fill="var(--on-surface)"
-                        fontSize="11"
+                        fontSize={items.length > 8 ? '9.5' : '11'}
                         fontFamily="JetBrains Mono"
                       >
                         {item.count}
@@ -1411,7 +1633,7 @@ export const VisualizationsPage: React.FC<VisualizationsPageProps> = ({
                         y="174"
                         textAnchor="middle"
                         fill="var(--chart-text)"
-                        fontSize="10"
+                        fontSize={items.length > 8 ? '9' : '10'}
                       >
                         {item.cluster < 0 ? 'Noise' : `C${item.cluster}`}
                       </text>

@@ -11,12 +11,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onSaveSett
   const [draft, setDraft] = useState<WorkspaceSettings>(settings);
 
   const handleSave = () => {
-    const parts = draft.authorName.trim().split(/\s+/);
-    const initials =
-      parts.length >= 2
-        ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-        : draft.authorName.slice(0, 2).toUpperCase() || 'AK';
-    onSaveSettings({ ...draft, initials });
+    onSaveSettings(draft);
   };
 
   return (
@@ -24,31 +19,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onSaveSett
       <div>
         <h1 className="font-headline text-[24px] font-bold text-on-surface">Workspace Settings</h1>
         <p className="text-[14px] text-on-surface-variant">
-          Configure studio appearance, reproducibility seeds, and academic profile metadata.
+          Configure studio appearance, reproducibility seeds, and academic workspace metadata.
         </p>
       </div>
 
-      {/* Profile Block */}
-      <section className="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-primary/20 border border-primary/40 text-on-primary-container flex items-center justify-center font-headline text-[20px] font-semibold shrink-0">
-            {draft.initials}
-          </div>
-          <div>
-            <h2 className="font-headline text-[16px] font-semibold text-on-surface">
-              {draft.authorName}
-            </h2>
-            <p className="text-[13px] text-on-surface-variant">
-              {draft.department} · {draft.program} · {draft.courseModule}
-            </p>
-          </div>
-        </div>
-        <span className="font-label text-[12px] font-semibold text-secondary">
-          Academic Workspace
-        </span>
-      </section>
-
-      {/* Profile & Reproducibility */}
+      {/* Academic Workspace & Reproducibility */}
       <section className="bg-surface-card border border-border-subtle rounded-lg p-6 flex flex-col gap-5">
         <h2 className="font-headline text-[16px] font-semibold text-on-surface">
           Academic Metadata & Compute Reproducibility
@@ -56,21 +31,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onSaveSett
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-[12px] font-medium text-on-surface">Student / Author Name</span>
-            <input
-              type="text"
-              value={draft.authorName}
-              onChange={(e) => setDraft({ ...draft, authorName: e.target.value })}
-              className="rounded bg-surface-canvas border border-border-strong px-3.5 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5">
             <span className="font-label text-[12px] font-medium text-on-surface">Department</span>
             <input
               type="text"
               value={draft.department}
               onChange={(e) => setDraft({ ...draft, department: e.target.value })}
+              className="rounded bg-surface-canvas border border-border-strong px-3.5 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-[12px] font-medium text-on-surface">Section / Program</span>
+            <input
+              type="text"
+              value={draft.program}
+              onChange={(e) => setDraft({ ...draft, program: e.target.value })}
               className="rounded bg-surface-canvas border border-border-strong px-3.5 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
             />
           </label>

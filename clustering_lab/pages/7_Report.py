@@ -89,10 +89,8 @@ default_viz_name = (
     else (best_algo if best_algo in viz_options else (viz_options[0] if viz_options else None))
 )
 
-c_auth, c_viz = st.columns([1.4, 1])
-student_name = c_auth.text_input("Author / Student Name", value="Amine K.")
 selected_viz_algo = (
-    c_viz.selectbox(
+    st.selectbox(
         "Active Visualization Model for PDF Figures",
         viz_options,
         index=viz_options.index(default_viz_name) if default_viz_name in viz_options else 0,
@@ -117,7 +115,7 @@ with c1:
         preprocessing_summary=pre_summary,
         algorithm_results=effective_results,
         conclusion_text=conclusion_text,
-        student_name=student_name,
+        student_name="",
         auto_k_data=auto_k_data,
         scaled_matrix=X,
         selected_viz_algo=selected_viz_algo,

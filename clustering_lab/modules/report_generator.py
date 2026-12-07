@@ -312,7 +312,7 @@ def generate_pdf_report(
     preprocessing_summary: Dict[str, Any],
     algorithm_results: Dict[str, Dict[str, Any]],
     conclusion_text: str,
-    student_name: str = "Amine K.",
+    student_name: str = "",
     auto_k_data: Optional[Dict[str, Any]] = None,
     scaled_matrix: Optional[np.ndarray] = None,
     selected_viz_algo: Optional[str] = None,
@@ -363,7 +363,8 @@ def generate_pdf_report(
         Paragraph("Clustering Lab — TP N°4 Data Mining Report", title_style),
         Paragraph(
             f"<b>Module:</b> TP N°4 – FD1 – Data Mining &nbsp;|&nbsp; <b>Department:</b> IA &amp; SD &nbsp;|&nbsp; "
-            f"<b>Section:</b> 4 ING Software &nbsp;|&nbsp; <b>Author:</b> {student_name}",
+            f"<b>Section:</b> 4 ING Software"
+            + (f" &nbsp;|&nbsp; <b>Author:</b> {student_name}" if student_name.strip() else ""),
             body,
         ),
         Paragraph(f"<b>Generated:</b> {datetime.now().strftime('%Y-%m-%d %H:%M')}", body),
@@ -377,6 +378,8 @@ def generate_pdf_report(
         Paragraph(
             f"Missing value strategy: <b>{preprocessing_summary.get('missing_strategy', 'N/A')}</b> "
             f"(missing cells before: {preprocessing_summary.get('missing_before', 0)}); "
+            f"Outliers removed ({preprocessing_summary.get('outlier_strategy', 'none')}): "
+            f"<b>{preprocessing_summary.get('outliers_removed', 0)}</b>; "
             f"Duplicates removed: <b>{preprocessing_summary.get('duplicates_removed', 0)}</b>; "
             f"Scaling: <b>{preprocessing_summary.get('scaling_method', 'N/A')}</b>; "
             f"Clean rows: <b>{preprocessing_summary.get('clean_rows', raw_rows)}</b>.",

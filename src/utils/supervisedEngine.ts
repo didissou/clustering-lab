@@ -14,6 +14,7 @@ import {
   SupervisedSplitData,
   SupervisedTaskType,
 } from '../types/clustering';
+import { filterOutlierIndices } from './clusteringEngine';
 
 function createRng(seed: number) {
   let s = (seed || 42) >>> 0;
@@ -175,6 +176,15 @@ export function buildSupervisedSplit(
           }
         }
       }
+    }
+  }
+
+  if (preprocessing.outlierStrategy && preprocessing.outlierStrategy !== 'none') {
+    const numNames = featureCols.filter((c) => c.isNumeric).map((c) => c.name);
+    const keepMask = filterOutlierIndices(workingRows, numNames, preprocessing.outlierStrategy);
+    const filtered = workingRows.filter((_, idx) => keepMask[idx]);
+    if (filtered.length >= 6) {
+      workingRows = filtered;
     }
   }
 

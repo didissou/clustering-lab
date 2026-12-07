@@ -144,7 +144,7 @@ export function buildAndDownloadClusteringPdf(input: PdfReportInput): void {
   doc.setFontSize(9.5);
   doc.setTextColor(148, 163, 184);
   doc.text(
-    `${settings.courseModule} · Dept: ${settings.department} · Section: ${settings.program} · Author: ${settings.authorName}`,
+    `${settings.courseModule} · Dept: ${settings.department} · Section: ${settings.program}`,
     margin + 16,
     y + 42
   );
@@ -161,7 +161,7 @@ export function buildAndDownloadClusteringPdf(input: PdfReportInput): void {
     `Active Dataset: ${dataset.name} (${processed.totalRawRows} raw rows -> ${processed.netRows} clean rows × ${dataset.columns.length} columns)`,
     `Active Features (${processed.encodedColumns.length}): ${processed.encodedColumns.join(', ')}`,
     `Ground Truth Target: ${processed.groundTruthColumn ?? 'None (Unsupervised — ARI/NMI = N/A)'}`,
-    `Preprocessing: Missing=${preprocessing.missingStrategy} (${processed.missingImputed} imputed) | Scaling=${preprocessing.scalingMethod} | Duplicates Removed=${preprocessing.removeDuplicates ? processed.duplicatesRemoved : 0}`,
+    `Preprocessing: Missing=${preprocessing.missingStrategy} (${processed.missingImputed} imputed) | Outliers=${preprocessing.outlierStrategy ?? 'none'} (${processed.outliersRemoved} removed) | Scaling=${preprocessing.scalingMethod} | Duplicates Removed=${preprocessing.removeDuplicates ? processed.duplicatesRemoved : 0}`,
     `PCA 2D Projection Variance Retained: ${(processed.pcaVariance[0] + processed.pcaVariance[1]).toFixed(1)}% (PC1: ${processed.pcaVariance[0]}%, PC2: ${processed.pcaVariance[1]}%)`,
   ];
   dsLines.forEach((line) => {

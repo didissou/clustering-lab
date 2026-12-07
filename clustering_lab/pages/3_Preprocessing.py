@@ -34,6 +34,15 @@ with c1:
             "drop": "Drop Rows with Missing Values",
         }[v],
     )
+    outlier_strategy = st.selectbox(
+        "Outlier Handling (Valeurs aberrantes)",
+        ["none", "iqr", "zscore"],
+        format_func=lambda v: {
+            "none": "Keep All Rows (No Outlier Removal)",
+            "iqr": "Remove Outliers via IQR (1.5 × IQR)",
+            "zscore": "Remove Outliers via Z-Score (|z| > 3.0)",
+        }[v],
+    )
     scaling_method = st.selectbox(
         "Feature Scaling",
         ["StandardScaler", "MinMaxScaler", "None"],
@@ -58,6 +67,7 @@ if st.button("Apply Preprocessing Pipeline", type="primary"):
             encode_categorical=encode_categorical,
             scaling_method=scaling_method,
             ground_truth_col=gt_col,
+            outlier_strategy=outlier_strategy,
         )
         st.session_state["processed_df"] = res["processed_df"]
         st.session_state["scaled_matrix"] = res["scaled_matrix"]
@@ -69,7 +79,8 @@ if st.button("Apply Preprocessing Pipeline", type="primary"):
         st.session_state["algorithm_results"] = {}
         st.session_state["auto_k_data"] = None
         st.success(
-            f"Preprocessing complete: {res['summary']['clean_rows']} rows × {len(res['feature_names'])} features ready."
+            f"Preprocessing complete: {res['summary']['clean_rows']} rows × {len(res['feature_names'])} features ready "
+            f"({res['summary']['outliers_removed']} outlier rows removed)."
         )
     except Exception as exc:
         st.error(f"Preprocessing error: {exc}")

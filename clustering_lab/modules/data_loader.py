@@ -17,6 +17,12 @@ BUILTIN_DATASETS: Dict[str, Tuple[str, Optional[str]]] = {
     "Iris": ("iris.csv", "Species"),
     "Cars": ("cars.csv", "Origin"),
     "Absenteeism at Work": ("Absenteeism_at_work.csv", "RiskSegment"),
+    "E. coli": ("ecoli.csv", "class"),
+    "Breast Cancer": ("breast.csv", "diagnosis"),
+    "Horse Colic": ("horse-colic.csv", "outcome"),
+    "Iris (Numeric)": ("IRIS_1.csv", "species"),
+    "Hepatitis": ("hepatitis.csv", "class"),
+    "Heart Disease": ("heart.csv", "output"),
 }
 
 
@@ -29,12 +35,13 @@ def load_builtin_dataset(name: str) -> Tuple[pd.DataFrame, str, Optional[str]]:
     if not path.exists():
         raise FileNotFoundError(f"Dataset file not found at {path}")
     sep = ";" if filename == "Absenteeism_at_work.csv" else ","
+    na_vals = ["?", "NA", "nan", "NULL", "null"]
     try:
-        df = pd.read_csv(path, sep=sep)
+        df = pd.read_csv(path, sep=sep, na_values=na_vals)
         if df.shape[1] == 1:
-            df = pd.read_csv(path, sep=",")
+            df = pd.read_csv(path, sep=",", na_values=na_vals)
     except Exception:
-        df = pd.read_csv(path)
+        df = pd.read_csv(path, na_values=na_vals)
     target = default_target if default_target in df.columns else None
     return df, filename, target
 
@@ -49,7 +56,7 @@ def load_uploaded_file(uploaded_file) -> Tuple[pd.DataFrame, str]:
         text = raw_bytes.decode("utf-8", errors="replace")
         first_line = text.splitlines()[0] if text.splitlines() else ""
         sep = ";" if ";" in first_line and "," not in first_line else ","
-        df = pd.read_csv(io.StringIO(text), sep=sep)
+        df = pd.read_csv(io.StringIO(text), sep=sep, na_values=["?", "NA", "nan", "NULL", "null"])
         return df, filename
 
     if lower.endswith(".xlsx") or lower.endswith(".xls"):

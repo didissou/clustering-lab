@@ -138,25 +138,6 @@ export const FinalReportPage: React.FC<FinalReportPageProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const handleDownloadZip = async (urlPath: string, filename: string) => {
-    try {
-      const res = await fetch(urlPath);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      onToast(`Downloaded ${filename}.`);
-    } catch {
-      onToast(`Unable to fetch ${filename}. Please retry.`);
-    }
-  };
-
   const handleExportCSV = () => {
     const bestKMap = new Map(autoKResult.byAlgorithm.map((s) => [s.algorithmId, s.bestK]));
     const headers = [
@@ -200,7 +181,6 @@ export const FinalReportPage: React.FC<FinalReportPageProps> = ({
         title: 'TP N°4 – FD1 – Data Mining: Clustering Lab Report',
         department: settings.department,
         program: settings.program,
-        author: settings.authorName,
         generatedAt: new Date().toISOString(),
       },
       dataset: {
@@ -323,29 +303,6 @@ export const FinalReportPage: React.FC<FinalReportPageProps> = ({
           </button>
           <button
             type="button"
-            onClick={() =>
-              void handleDownloadZip(
-                '/downloads/clustering_lab_python.zip',
-                'clustering_lab_python.zip'
-              )
-            }
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-primary/15 border border-primary/40 text-on-surface font-label text-[12px] font-semibold hover:bg-primary/25 transition-colors duration-150 whitespace-nowrap"
-          >
-            <Download className="w-4 h-4 text-primary" />
-            <span>Python ZIP</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              void handleDownloadZip('/downloads/clustering_lab_full.zip', 'clustering_lab_full.zip')
-            }
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-primary text-on-primary font-label text-[12px] font-semibold hover:opacity-90 transition-opacity duration-150 whitespace-nowrap"
-          >
-            <Download className="w-4 h-4" />
-            <span>Full Project ZIP</span>
-          </button>
-          <button
-            type="button"
             onClick={handleDownloadPDF}
             className="inline-flex items-center gap-2 px-4 py-2 rounded bg-secondary text-on-secondary font-label text-[14px] font-semibold hover:opacity-90 transition-opacity duration-150 whitespace-nowrap"
           >
@@ -368,8 +325,6 @@ export const FinalReportPage: React.FC<FinalReportPageProps> = ({
             <dd className="text-on-surface font-medium">{settings.department}</dd>
             <dt className="text-on-surface-variant">Section</dt>
             <dd className="text-on-surface font-medium">{settings.program}</dd>
-            <dt className="text-on-surface-variant">Student / Author</dt>
-            <dd className="text-on-surface font-medium">{settings.authorName}</dd>
           </dl>
         </article>
 
@@ -414,6 +369,10 @@ export const FinalReportPage: React.FC<FinalReportPageProps> = ({
             <li className="flex items-center gap-2">
               <Check className="w-4 h-4 text-success shrink-0" />
               Duplicate removal: {preprocessing.removeDuplicates ? `${processed.duplicatesRemoved} rows removed (${processed.netRows} net rows)` : 'Disabled'}
+            </li>
+            <li className="flex items-center gap-2">
+              <Check className="w-4 h-4 text-success shrink-0" />
+              Outlier removal: {preprocessing.outlierStrategy !== 'none' ? `${preprocessing.outlierStrategy.toUpperCase()} (${processed.outliersRemoved} rows removed)` : 'Disabled'}
             </li>
             <li className="flex items-center gap-2">
               <Check className="w-4 h-4 text-success shrink-0" />

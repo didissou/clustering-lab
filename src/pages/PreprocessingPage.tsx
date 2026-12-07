@@ -3,6 +3,7 @@ import { ArrowRight, Play, Sparkles } from 'lucide-react';
 import {
   DatasetInfo,
   MissingStrategy,
+  OutlierStrategy,
   PageId,
   PreprocessingConfig,
   ProcessedDataset,
@@ -87,6 +88,31 @@ export const PreprocessingPage: React.FC<PreprocessingPageProps> = ({
               <option value="mode">Impute with Mode</option>
               <option value="drop">Remove Rows with Missing Values</option>
             </select>
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-[12px] font-medium text-on-surface">
+              Outlier Handling (Valeurs aberrantes)
+            </span>
+            <select
+              value={config.outlierStrategy ?? 'none'}
+              onChange={(e) =>
+                onChangeConfig({
+                  ...config,
+                  outlierStrategy: e.target.value as OutlierStrategy,
+                })
+              }
+              className="rounded bg-surface-canvas border border-border-strong px-3 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
+            >
+              <option value="none">Keep All Rows (No Outlier Removal)</option>
+              <option value="iqr">Remove Outliers via IQR (1.5 × IQR)</option>
+              <option value="zscore">Remove Outliers via Z-Score (|z| &gt; 3.0)</option>
+            </select>
+            <span className="text-[11px] text-on-surface-variant">
+              {config.outlierStrategy === 'none'
+                ? 'Enable IQR or Z-Score to automatically remove extreme numeric outlier rows.'
+                : `${processed.outliersRemoved} outlier row${processed.outliersRemoved === 1 ? '' : 's'} removed via ${config.outlierStrategy === 'iqr' ? '1.5 × IQR' : 'Z-Score (|z| > 3)'}.`}
+            </span>
           </label>
 
           <label className="flex flex-col gap-1.5">
@@ -229,7 +255,7 @@ export const PreprocessingPage: React.FC<PreprocessingPageProps> = ({
             </span>
             <ArrowRight className="w-4 h-4 text-secondary" />
             <span className="text-secondary font-semibold">
-              Clean: {processed.netRows} rows · 0 missing · {processed.encodedColumns.length} encoded features
+              Clean: {processed.netRows} rows · 0 missing · {processed.outliersRemoved} outliers removed · {processed.encodedColumns.length} encoded features
             </span>
           </div>
         </div>

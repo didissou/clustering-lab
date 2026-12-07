@@ -19,6 +19,8 @@ export type AlgorithmId =
 
 export type MissingStrategy = 'mean' | 'median' | 'mode' | 'drop';
 
+export type OutlierStrategy = 'none' | 'iqr' | 'zscore';
+
 export type ScalingMethod = 'none' | 'standard' | 'minmax';
 
 export type DistanceMetric = 'euclidean' | 'manhattan' | 'cosine';
@@ -54,6 +56,7 @@ export interface DatasetInfo {
 
 export interface PreprocessingConfig {
   missingStrategy: MissingStrategy;
+  outlierStrategy: OutlierStrategy;
   scalingMethod: ScalingMethod;
   encodeCategorical: boolean;
   removeDuplicates: boolean;
@@ -75,6 +78,7 @@ export interface ProcessedDataset {
   missingBefore: number;
   missingImputed: number;
   duplicatesRemoved: number;
+  outliersRemoved: number;
   selectedFeatures: string[];
   numericFeatures: string[];
   encodedColumns: string[];
@@ -130,6 +134,22 @@ export interface DendrogramMerge {
   size: number;
 }
 
+export interface DendrogramSegment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  cluster: number;
+}
+
+export interface DendrogramLayout {
+  segments: DendrogramSegment[];
+  cutY: number;
+  maxHeight: number;
+  leafCount: number;
+  subtitle: string;
+}
+
 export interface AlgorithmRunResult {
   id: AlgorithmId;
   name: string;
@@ -150,6 +170,14 @@ export interface AlgorithmRunResult {
   runtimeMs: number;
   compositeScore: number | null;
   elbowCurve: Array<{ k: number; inertia: number }>;
+  elbowMeta?: {
+    mode: 'wcss' | 'kdist';
+    xLabel: string;
+    yLabel: string;
+    activeValue?: number;
+    subtitle: string;
+  };
+  silhouetteProfile?: Array<{ cluster: number; scores: number[] }>;
   dendrogramMerges?: DendrogramMerge[];
 }
 
@@ -166,8 +194,6 @@ export interface ExperimentRecord {
 }
 
 export interface WorkspaceSettings {
-  authorName: string;
-  initials: string;
   department: string;
   program: string;
   courseModule: string;

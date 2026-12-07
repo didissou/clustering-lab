@@ -54,14 +54,13 @@ const INITIAL_PARAMS: AlgorithmParams = {
 
 const INITIAL_PREPROCESSING: PreprocessingConfig = {
   missingStrategy: 'mean',
+  outlierStrategy: 'none',
   scalingMethod: 'standard',
   encodeCategorical: true,
   removeDuplicates: true,
 };
 
 const INITIAL_SETTINGS: WorkspaceSettings = {
-  authorName: 'Amine K.',
-  initials: 'AK',
   department: 'IA & SD',
   program: '4 ING Software',
   courseModule: 'TP N°4 – FD1',
@@ -721,7 +720,6 @@ export default function App() {
       currentPage={currentPage}
       onNavigate={setCurrentPage}
       datasetName={activeDataset.name}
-      rowCount={processed.netRows}
       settings={settings}
       onToggleTheme={handleToggleTheme}
       toastMessage={toastMessage}

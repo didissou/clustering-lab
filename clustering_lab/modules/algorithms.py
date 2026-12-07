@@ -19,14 +19,86 @@ K_COMPATIBLE_ALGORITHMS: Tuple[str, ...] = (
 )
 
 
-def compute_elbow_inertia(X: np.ndarray, k_max: int = 8, seed: int = 42) -> Dict[int, float]:
+def _compute_wcss(X: np.ndarray, labels: np.ndarray) -> float:
+    """Compute Within-Cluster Sum of Squares (inertia) for given cluster assignments."""
+    total = 0.0
+    for lbl in np.unique(labels):
+        if int(lbl) == -1:
+            continue
+        pts = X[labels == lbl]
+        if len(pts) > 0:
+            center = np.mean(pts, axis=0)
+            total += float(np.sum((pts - center) ** 2))
+    return round(total, 2)
+
+
+def compute_elbow_inertia(X: np.ndarray, k_max: int = 10, seed: int = 42) -> Dict[int, float]:
     """Compute real K-Means inertia values for k = 1..k_max."""
     max_k = min(k_max, max(1, len(X) - 1))
     inertias: Dict[int, float] = {}
     for k in range(1, max_k + 1):
         km = KMeans(n_clusters=k, init="k-means++", max_iter=200, random_state=seed, n_init="auto")
         km.fit(X)
-        inertias[k] = float(km.inertia_)
+        inertias[k] = round(float(km.inertia_), 2)
+    return inertias
+
+
+def compute_dbscan_kdist_elbow(
+    X: np.ndarray,
+    min_samples: int = 5,
+    metric: str = "euclidean",
+    max_points: int = 48,
+) -> Dict[int, float]:
+    """Compute sorted k-nearest-neighbor distance curve (k = min_samples) for DBSCAN eps elbow inspection."""
+    n = len(X)
+    if n < 3:
+        return {}
+    dist_metric = "cityblock" if metric == "manhattan" else metric
+    work_X = X[:: max(1, n // 240)][:240] if n > 240 else X
+    m = len(work_X)
+    k_nn = max(1, min(int(min_samples) - 1, m - 1))
+    dmat = squareform(pdist(work_X, metric=dist_metric))
+    dmat.sort(axis=1)
+    k_dists = np.sort(dmat[:, k_nn])
+    if len(k_dists) > max_points:
+        indices = np.linspace(0, len(k_dists) - 1, max_points, dtype=int)
+        sampled = k_dists[indices]
+    else:
+        sampled = k_dists
+    return {int(i + 1): round(float(v), 4) for i, v in enumerate(sampled)}
+
+
+def compute_kmedoids_elbow(
+    X: np.ndarray,
+    k_max: int = 10,
+    metric: str = "euclidean",
+    max_iter: int = 50,
+    seed: int = 42,
+) -> Dict[int, float]:
+    max_k = min(k_max, max(1, len(X) - 1))
+    inertias: Dict[int, float] = {1: _compute_wcss(X, np.zeros(len(X), dtype=int))}
+    for k in range(2, max_k + 1):
+        sub_res = run_kmedoids(X, k=k, metric=metric, max_iter=max_iter, seed=seed, compute_elbow=False)
+        inertias[k] = _compute_wcss(X, sub_res["labels"])
+    return inertias
+
+
+def compute_agnes_elbow(
+    X: np.ndarray,
+    k_max: int = 10,
+    linkage_method: str = "average",
+    metric: str = "euclidean",
+) -> Dict[int, float]:
+    max_k = min(k_max, max(1, len(X) - 1))
+    inertias: Dict[int, float] = {1: _compute_wcss(X, np.zeros(len(X), dtype=int))}
+    effective_metric = "euclidean" if linkage_method == "ward" else metric
+    for k in range(2, max_k + 1):
+        lbls = AgglomerativeClustering(
+            n_clusters=k,
+            linkage=linkage_method,
+            metric=effective_metric,
+        ).fit_predict(X)
+        inertias[k] = _compute_wcss(X, lbls)
     return inertias
 
 
@@ -37,6 +109,7 @@ def run_kmeans(
     max_iter: int = 300,
     seed: int = 42,
     y_true: Optional[np.ndarray] = None,
+    compute_elbow: bool = True,
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
     model = KMeans(
@@ -49,6 +122,7 @@ def run_kmeans(
     labels = model.fit_predict(X)
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
     metrics = compute_clustering_metrics(X, labels, y_true)
+    elbow = compute_elbow_inertia(X, k_max=max(10, int(k)), seed=seed) if compute_elbow else None
     return {
         "algorithm": "K-Means",
         "params": {"n_clusters": k, "init": init_method, "max_iter": max_iter},
@@ -58,7 +132,8 @@ def run_kmeans(
         "noise_count": 0,
         "execution_time_ms": elapsed_ms,
         "metrics": metrics,
-        "elbow": compute_elbow_inertia(X, k_max=8, seed=seed),
+        "elbow": elbow,
+        "elbow_mode": "wcss",
         "status": "Completed",
     }
 
@@ -69,6 +144,7 @@ def run_dbscan(
     min_samples: int = 5,
     metric: str = "euclidean",
     y_true: Optional[np.ndarray] = None,
+    compute_elbow: bool = True,
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
     model = DBSCAN(eps=float(eps), min_samples=int(min_samples), metric=metric)
@@ -77,6 +153,7 @@ def run_dbscan(
     metrics = compute_clustering_metrics(X, labels, y_true)
     unique_valid = [c for c in np.unique(labels) if c != -1]
     noise_count = int(np.sum(labels == -1))
+    elbow = compute_dbscan_kdist_elbow(X, min_samples=min_samples, metric=metric) if compute_elbow else None
     return {
         "algorithm": "DBSCAN",
         "params": {"eps": eps, "min_samples": min_samples, "metric": metric},
@@ -86,6 +163,10 @@ def run_dbscan(
         "noise_count": noise_count,
         "execution_time_ms": elapsed_ms,
         "metrics": metrics,
+        "elbow": elbow,
+        "elbow_mode": "kdist",
+        "elbow_eps": float(eps),
+        "elbow_min_samples": int(min_samples),
         "status": "Completed",
     }
 
@@ -97,6 +178,7 @@ def run_kmedoids(
     max_iter: int = 100,
     seed: int = 42,
     y_true: Optional[np.ndarray] = None,
+    compute_elbow: bool = True,
 ) -> Dict[str, Any]:
     """Fast coreset PAM K-Medoids clustering."""
     t0 = time.perf_counter()
@@ -168,6 +250,7 @@ def run_kmedoids(
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
     metrics = compute_clustering_metrics(X, labels, y_true)
+    elbow = compute_kmedoids_elbow(X, k_max=max(10, int(k)), metric=metric, max_iter=min(40, int(max_iter)), seed=seed) if compute_elbow else None
     return {
         "algorithm": "K-Medoids",
         "params": {"n_clusters": eff_k, "metric": metric, "max_iter": int(max_iter)},
@@ -177,6 +260,8 @@ def run_kmedoids(
         "noise_count": 0,
         "execution_time_ms": elapsed_ms,
         "metrics": metrics,
+        "elbow": elbow,
+        "elbow_mode": "wcss",
         "status": "Completed",
     }
 
@@ -187,6 +272,7 @@ def run_agnes(
     linkage_method: str = "average",
     metric: str = "euclidean",
     y_true: Optional[np.ndarray] = None,
+    compute_elbow: bool = True,
 ) -> Dict[str, Any]:
     """AGNES (Agglomerative Nesting) bottom-up hierarchical clustering (Kaufman & Rousseeuw)."""
     t0 = time.perf_counter()
@@ -217,6 +303,7 @@ def run_agnes(
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
     metrics = compute_clustering_metrics(X, labels, y_true)
+    elbow = compute_agnes_elbow(X, k_max=max(10, int(n_clusters)), linkage_method=linkage_method, metric=effective_metric) if compute_elbow else None
     return {
         "algorithm": "AGNES",
         "params": {
@@ -231,6 +318,8 @@ def run_agnes(
         "agglomerative_coeff": agg_coeff,
         "execution_time_ms": elapsed_ms,
         "metrics": metrics,
+        "elbow": elbow,
+        "elbow_mode": "wcss",
         "status": "Completed",
     }
 
@@ -241,6 +330,7 @@ def run_diana(
     metric: str = "euclidean",
     split_criterion: str = "diameter",
     y_true: Optional[np.ndarray] = None,
+    compute_elbow: bool = True,
 ) -> Dict[str, Any]:
     """DIANA (Divisive Analysis) top-down hierarchical clustering (Kaufman & Rousseeuw)."""
     t0 = time.perf_counter()
@@ -268,8 +358,16 @@ def run_diana(
             return float(np.sum(sub ** 2) / (2.0 * len(indices)))
         return float(np.max(sub))
 
+    elbow_k_max = min(max(10, int(n_clusters)), max(2, n - 1)) if compute_elbow else target_k
+    max_split_k = max(target_k, elbow_k_max)
+
     clusters = [np.arange(m)]
-    while len(clusters) < target_k:
+    elbow_inertias: Dict[int, float] = {}
+    if compute_elbow:
+        elbow_inertias[1] = _compute_wcss(X, np.zeros(n, dtype=int))
+
+    target_labels: Optional[np.ndarray] = None
+    while len(clusters) < max_split_k:
         scores = [_cluster_score(c) for c in clusters]
         best_idx = int(np.argmax(scores))
         if scores[best_idx] <= 0 or len(clusters[best_idx]) < 2:
@@ -298,12 +396,24 @@ def run_diana(
         clusters[best_idx] = np.array(remainder, dtype=int)
         clusters.append(np.array(splinter, dtype=int))
 
-    rep_labels = np.zeros(m, dtype=int)
-    for cid, grp in enumerate(clusters):
-        rep_labels[grp] = cid
+        cur_k = len(clusters)
+        if cur_k == target_k or (compute_elbow and cur_k <= elbow_k_max):
+            step_rep = np.zeros(m, dtype=int)
+            for cid, grp in enumerate(clusters):
+                step_rep[grp] = cid
+            step_labels = step_rep[point_to_rep] if point_to_rep is not None else step_rep
+            if cur_k == target_k:
+                target_labels = step_labels
+            if compute_elbow and cur_k <= elbow_k_max:
+                elbow_inertias[cur_k] = _compute_wcss(X, step_labels)
 
-    labels = rep_labels[point_to_rep] if point_to_rep is not None else rep_labels
+    if target_labels is None:
+        rep_labels = np.zeros(m, dtype=int)
+        for cid, grp in enumerate(clusters):
+            rep_labels[grp] = cid
+        target_labels = rep_labels[point_to_rep] if point_to_rep is not None else rep_labels
 
+    labels = target_labels
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
     metrics = compute_clustering_metrics(X, labels, y_true)
     return {
@@ -319,6 +429,8 @@ def run_diana(
         "noise_count": 0,
         "execution_time_ms": elapsed_ms,
         "metrics": metrics,
+        "elbow": elbow_inertias if compute_elbow else None,
+        "elbow_mode": "wcss",
         "status": "Completed",
     }
 
@@ -361,6 +473,7 @@ def run_auto_k_search(
 
     for algo in K_COMPATIBLE_ALGORITHMS:
         cfg = overrides.get(algo, {})
+        algo_elbow: Dict[int, float] = {1: _compute_wcss(X, np.zeros(len(X), dtype=int))}
         for k in k_values:
             if algo == "K-Means":
                 res = run_kmeans(
@@ -370,6 +483,7 @@ def run_auto_k_search(
                     max_iter=cfg.get("max_iter", 300),
                     seed=seed,
                     y_true=y_true,
+                    compute_elbow=False,
                 )
             elif algo == "K-Medoids":
                 res = run_kmedoids(
@@ -379,6 +493,7 @@ def run_auto_k_search(
                     max_iter=cfg.get("max_iter", 100),
                     seed=seed,
                     y_true=y_true,
+                    compute_elbow=False,
                 )
             elif algo == "AGNES":
                 res = run_agnes(
@@ -387,6 +502,7 @@ def run_auto_k_search(
                     linkage_method=cfg.get("linkage_method", "average"),
                     metric=cfg.get("metric", "euclidean"),
                     y_true=y_true,
+                    compute_elbow=False,
                 )
             else:  # DIANA
                 res = run_diana(
@@ -395,8 +511,10 @@ def run_auto_k_search(
                     metric=cfg.get("metric", "euclidean"),
                     split_criterion=cfg.get("split_criterion", "diameter"),
                     y_true=y_true,
+                    compute_elbow=False,
                 )
 
+            algo_elbow[k] = _compute_wcss(X, res["labels"])
             results_by_algo_k[(algo, k)] = res
             m = res["metrics"]
             sweep_rows.append(
@@ -412,6 +530,9 @@ def run_auto_k_search(
                     "Time (ms)": res["execution_time_ms"],
                 }
             )
+        for k in k_values:
+            results_by_algo_k[(algo, k)]["elbow"] = algo_elbow
+            results_by_algo_k[(algo, k)]["elbow_mode"] = "wcss"
 
     sweep_df = pd.DataFrame(sweep_rows)
 
@@ -568,7 +689,7 @@ def optimize_dbscan(
 
     for eps in eps_candidates:
         for min_s in min_samples_candidates:
-            res = run_dbscan(X, eps=eps, min_samples=min_s, metric=metric, y_true=y_true)
+            res = run_dbscan(X, eps=eps, min_samples=min_s, metric=metric, y_true=y_true, compute_elbow=False)
             m = res["metrics"]
             sil = m["silhouette"]
             db = m["davies_bouldin"]
@@ -603,7 +724,7 @@ def optimize_dbscan(
 
     if best_entry is None or best_result is None:
         fallback_eps = eps_candidates[len(eps_candidates) // 2]
-        best_result = run_dbscan(X, eps=fallback_eps, min_samples=5, metric=metric, y_true=y_true)
+        best_result = run_dbscan(X, eps=fallback_eps, min_samples=5, metric=metric, y_true=y_true, compute_elbow=True)
         best_entry = {
             "eps": fallback_eps,
             "min_samples": 5,
@@ -615,6 +736,15 @@ def optimize_dbscan(
             "Calinski-Harabasz": best_result["metrics"]["calinski_harabasz"],
             "Score": None,
         }
+    else:
+        best_result["elbow"] = compute_dbscan_kdist_elbow(
+            X,
+            min_samples=int(best_entry["min_samples"]),
+            metric=metric,
+        )
+        best_result["elbow_mode"] = "kdist"
+        best_result["elbow_eps"] = float(best_entry["eps"])
+        best_result["elbow_min_samples"] = int(best_entry["min_samples"])
 
     candidates_df = pd.DataFrame(rows)
     return {

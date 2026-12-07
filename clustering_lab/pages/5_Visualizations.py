@@ -131,7 +131,7 @@ viz_type = c4.selectbox(
         "Metrics vs K (2..10)",
         "2D Scatter & Centroids",
         "3D Scatter",
-        "Elbow Method (K-Means)",
+        "Elbow Method Curve",
         "Silhouette Analysis",
         "Hierarchical Dendrogram",
         "Cluster Distribution Histogram",
@@ -239,12 +239,22 @@ if viz_type in ("All Charts", "3D Scatter"):
     else:
         st.info("3D scatter requires at least 3 features.")
 
-if viz_type in ("All Charts", "Elbow Method (K-Means)"):
-    km_res = results.get("K-Means") or (auto_k_data["best_results_by_algo"].get("K-Means") if auto_k_data else None)
-    if km_res and km_res.get("elbow"):
-        st.plotly_chart(plot_elbow_curve(km_res["elbow"]), use_container_width=True)
+if viz_type in ("All Charts", "Elbow Method Curve"):
+    elbow_data = res.get("elbow")
+    if elbow_data:
+        st.plotly_chart(
+            plot_elbow_curve(
+                elbow_data,
+                algo_name=algo_choice,
+                active_k=res.get("n_clusters"),
+                elbow_mode=res.get("elbow_mode", "wcss"),
+                eps=res.get("elbow_eps") or res.get("params", {}).get("eps"),
+                min_samples=int(res.get("elbow_min_samples") or res.get("params", {}).get("min_samples") or 5),
+            ),
+            use_container_width=True,
+        )
     else:
-        st.info("Run K-Means to view the Elbow Method curve.")
+        st.info(f"Elbow curve not available for {algo_choice}.")
 
 if viz_type in ("All Charts", "Silhouette Analysis"):
     sil_fig = plot_silhouette_profile(X, labels)
@@ -254,9 +264,17 @@ if viz_type in ("All Charts", "Silhouette Analysis"):
         st.info("Silhouette profile requires at least 2 valid non-noise clusters.")
 
 if viz_type in ("All Charts", "Hierarchical Dendrogram"):
-    linkage_method = results.get("AGNES", {}).get("params", {}).get("linkage", "average")
-    fig_dend = plot_dendrogram_figure(X, linkage_method=linkage_method)
+    linkage_method = res.get("params", {}).get("linkage") or results.get("AGNES", {}).get("params", {}).get("linkage", "average")
+    metric_name = res.get("params", {}).get("metric", "euclidean")
+    fig_dend = plot_dendrogram_figure(
+        X,
+        linkage_method=linkage_method,
+        labels=labels,
+        algo_name=algo_choice,
+        n_clusters=max(1, int(res.get("n_clusters", 3))),
+        metric=metric_name,
+    )
     st.pyplot(fig_dend)
 
 if viz_type in ("All Charts", "Cluster Distribution Histogram"):
-    st.plotly_chart(plot_cluster_histogram(labels), use_container_width=True)
+    st.plotly_chart(plot_cluster_histogram(labels, algo_name=algo_choice), use_container_width=True)
